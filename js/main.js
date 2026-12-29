@@ -13,6 +13,12 @@
   const overlayTitle = document.getElementById("overlay-title");
   const overlayPause = document.getElementById("overlay-pause");
   const overlayComplete = document.getElementById("overlay-complete");
+  const overlayGameOver = document.getElementById("overlay-gameover");
+
+  const gameoverScore = document.getElementById("gameover-score");
+  const gameoverBest = document.getElementById("gameover-best");
+  const btnRetryLevel = document.getElementById("btn-retry-level");
+  const btnMainMenu = document.getElementById("btn-main-menu");
 
   const completeEyebrow = document.getElementById("complete-eyebrow");
   const completeTitle = document.getElementById("complete-title");
@@ -164,6 +170,7 @@
     overlayTitle.classList.toggle("hidden", state !== "title");
     overlayPause.classList.toggle("hidden", state !== "paused");
     overlayComplete.classList.toggle("hidden", state !== "complete");
+    overlayGameOver.classList.toggle("hidden", state !== "gameover");
     hud.classList.toggle("hidden", state === "title");
     touchControls.classList.toggle("hidden", state !== "playing");
   }
@@ -197,11 +204,34 @@
     btnSound.textContent = muted ? "Sound : off" : "Sound : on";
   }
 
+  function getScore() {
+    const collected = level.chimes.filter((c) => c.collected).length;
+    const delivered = level.passengers
+      ? level.passengers.filter((p) => p.state === "delivered").length
+      : 0;
+    return currentLevelIndex * 500 + collected * 100 + delivered * 250;
+  }
+
   function loseHeart() {
     hearts = Math.max(0, hearts - 1);
     Aeolian.Audio.playHazard();
     if (hearts <= 0) {
-      loadStage(currentLevelIndex);
+      const score = getScore();
+      let best = 0;
+      try {
+        best = Number(localStorage.getItem("aeolian_foundry_best") || 0);
+        if (score > best) {
+          best = score;
+          localStorage.setItem("aeolian_foundry_best", String(best));
+        }
+      } catch (e) {
+        best = score;
+      }
+      gameoverScore.textContent = String(score);
+      gameoverBest.textContent = String(best);
+      state = "gameover";
+      setOverlays();
+      updateHud();
     } else {
       Aeolian.Player.respawn(player);
       updateHud();
@@ -1027,6 +1057,11 @@
     setOverlays();
   });
   btnReplay.addEventListener("click", restartStage);
+  btnRetryLevel.addEventListener("click", restartStage);
+  btnMainMenu.addEventListener("click", () => {
+    state = "title";
+    setOverlays();
+  });
 
   // Boot
   Aeolian.Input.init();
