@@ -103,30 +103,36 @@ body {
   white-space: nowrap;
 }
 
-.icon-btn {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 1px solid var(--panel-border);
-  background: rgba(24, 29, 34, 0.78);
-  color: var(--parchment);
+.hearts-value {
   font-size: 1rem;
+  letter-spacing: 0.14em;
+  color: #e86b5c;
+  text-shadow: 0 0 8px rgba(232, 107, 92, 0.35);
+}
+
+.hud-btn {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--panel-border);
+  background: rgba(24, 29, 34, 0.8);
+  color: var(--parchment);
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
   cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  white-space: nowrap;
   transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease;
   backdrop-filter: blur(6px);
 }
 
-.icon-btn:hover {
-  background: rgba(45, 53, 60, 0.92);
+.hud-btn:hover {
+  background: rgba(45, 53, 60, 0.94);
   border-color: var(--brass-bright);
   transform: translateY(-1px);
 }
 
-.icon-btn:active {
-  transform: translateY(1px) scale(0.96);
+.hud-btn:active {
+  transform: translateY(1px) scale(0.97);
 }
 
 /* Overlays */

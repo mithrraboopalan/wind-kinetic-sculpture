@@ -14,26 +14,25 @@
     <header id="hud" class="hidden" aria-live="polite">
       <div class="hud-group">
         <div class="hud-pill">
-          <span class="hud-label">STAGE</span>
-          <span id="hud-level" class="hud-value">1 · Dawn Terrace</span>
-        </div>
-        <div class="hud-pill">
-          <span class="hud-label">CHIMES</span>
-          <span id="hud-chimes" class="hud-value">0 / 0</span>
-        </div>
-        <div class="hud-pill">
           <span class="hud-label">WIND</span>
-          <span id="hud-wind" class="hud-value">Calm</span>
+          <span id="hud-wind" class="hud-value">14kt</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">ORBS</span>
+          <span id="hud-orbs" class="hud-value">0/8</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">SECTOR</span>
+          <span id="hud-sector" class="hud-value">Lower Gears</span>
+        </div>
+        <div class="hud-pill hearts-pill" aria-label="Lives">
+          <span id="hud-hearts" class="hearts-value">♥ ♥ ♥</span>
         </div>
       </div>
       <div class="hud-group">
-        <div class="hud-pill timer-pill">
-          <span class="hud-label">TIME</span>
-          <span id="hud-time" class="hud-value">00:00</span>
-        </div>
-        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Sound (M)" aria-label="Toggle Sound">🔊</button>
-        <button id="btn-restart" class="icon-btn" type="button" title="Restart Stage (R)" aria-label="Restart Stage">↺</button>
-        <button id="btn-pause" class="icon-btn" type="button" title="Pause (P)" aria-label="Pause Game">⏸</button>
+        <button id="btn-menu" class="hud-btn" type="button" title="Return to Menu">Menu</button>
+        <button id="btn-sound" class="hud-btn" type="button" title="Toggle Sound (M)">Sound : on</button>
+        <button id="btn-restart" class="hud-btn" type="button" title="Restart Sector (R)">Restart</button>
       </div>
     </header>
 

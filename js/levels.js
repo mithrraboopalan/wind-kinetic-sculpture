@@ -18,7 +18,7 @@ Aeolian.Levels = (function () {
 
   const RAW_LEVELS = [
     {
-      name: "1 · Dawn Terrace",
+      name: "Lower Gears",
       subtitle: "First Thermals",
       width: 2450,
       height: 820,

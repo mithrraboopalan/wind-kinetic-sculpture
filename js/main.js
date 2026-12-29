@@ -4,10 +4,10 @@
 
   // UI elements
   const hud = document.getElementById("hud");
-  const hudLevel = document.getElementById("hud-level");
-  const hudChimes = document.getElementById("hud-chimes");
   const hudWind = document.getElementById("hud-wind");
-  const hudTime = document.getElementById("hud-time");
+  const hudOrbs = document.getElementById("hud-orbs");
+  const hudSector = document.getElementById("hud-sector");
+  const hudHearts = document.getElementById("hud-hearts");
   const touchControls = document.getElementById("touch-controls");
 
   const overlayTitle = document.getElementById("overlay-title");
@@ -20,9 +20,9 @@
   const completeTime = document.getElementById("complete-time");
 
   const btnStart = document.getElementById("btn-start");
-  const btnMute = document.getElementById("btn-mute");
+  const btnMenu = document.getElementById("btn-menu");
+  const btnSound = document.getElementById("btn-sound");
   const btnRestart = document.getElementById("btn-restart");
-  const btnPause = document.getElementById("btn-pause");
   const btnResume = document.getElementById("btn-resume");
   const btnPauseRestart = document.getElementById("btn-pause-restart");
   const btnPauseMenu = document.getElementById("btn-pause-menu");
@@ -43,6 +43,8 @@
   let particles = [];
   let stageTime = 0;
   let worldTime = 0;
+  let hearts = 3;
+  const MAX_HEARTS = 3;
   let beaconAwakened = false;
   let lastTimestamp = 0;
 
@@ -112,6 +114,7 @@
     Aeolian.Wind.initStreaks(level.width, level.height, 42);
     particles = [];
     stageTime = 0;
+    hearts = MAX_HEARTS;
     beaconAwakened = false;
     cam.x = Math.max(0, player.x - viewW * 0.35);
     cam.y = Math.max(0, player.y - viewH * 0.55);
@@ -120,10 +123,17 @@
 
   function updateHud() {
     const collected = level.chimes.filter((c) => c.collected).length;
-    hudLevel.textContent = level.name;
-    hudChimes.textContent = `${collected} / ${level.chimes.length}`;
-    hudWind.textContent = player.lastWindLabel || "Calm";
-    hudTime.textContent = formatTime(stageTime);
+    const baseKnots = 14 + Math.round(Math.sin(worldTime * 0.7) * 2);
+    const windBonus = Math.round((player.lastWindStrength || 0) * 18);
+    const sailBonus = player.sailing ? 4 : 0;
+    const knots = Math.max(8, baseKnots + windBonus + sailBonus);
+
+    hudWind.textContent = `${knots}kt`;
+    hudOrbs.textContent = `${collected}/${level.chimes.length}`;
+    hudSector.textContent = level.name;
+    const full = "♥".repeat(Math.max(0, hearts));
+    const empty = "♡".repeat(Math.max(0, MAX_HEARTS - hearts));
+    hudHearts.textContent = (full + empty).split("").join(" ");
   }
 
   function setOverlays() {
@@ -160,7 +170,18 @@
 
   function toggleMute() {
     const muted = Aeolian.Audio.toggleMute();
-    btnMute.textContent = muted ? "🔇" : "🔊";
+    btnSound.textContent = muted ? "Sound : off" : "Sound : on";
+  }
+
+  function loseHeart() {
+    hearts = Math.max(0, hearts - 1);
+    Aeolian.Audio.playHazard();
+    if (hearts <= 0) {
+      loadStage(currentLevelIndex);
+    } else {
+      Aeolian.Player.respawn(player);
+      updateHud();
+    }
   }
 
   function completeStage() {
@@ -220,9 +241,8 @@
           player.y < h.y + h.h &&
           player.y + player.h > h.y
         ) {
-          Aeolian.Audio.playHazard();
           spawnParticles(px, py, 14, "#e88b61", 150, 1.1);
-          Aeolian.Player.respawn(player);
+          loseHeart();
           return;
         }
       }
@@ -230,8 +250,7 @@
 
     // Fell into canyon
     if (player.y > level.height + 140) {
-      Aeolian.Audio.playHazard();
-      Aeolian.Player.respawn(player);
+      loseHeart();
       return;
     }
 
@@ -561,9 +580,12 @@
   // Event listeners
   window.addEventListener("resize", resize);
   btnStart.addEventListener("click", startGame);
-  btnMute.addEventListener("click", toggleMute);
+  btnMenu.addEventListener("click", () => {
+    state = "title";
+    setOverlays();
+  });
+  btnSound.addEventListener("click", toggleMute);
   btnRestart.addEventListener("click", restartStage);
-  btnPause.addEventListener("click", togglePause);
   btnResume.addEventListener("click", togglePause);
   btnPauseRestart.addEventListener("click", restartStage);
   btnPauseMenu.addEventListener("click", () => {
