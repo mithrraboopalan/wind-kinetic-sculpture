@@ -232,6 +232,17 @@
       }
     }
 
+    // Rideable spinning gears (freeze with flash to board the green gap; fast spin knocks back)
+    if (level.rideGears) {
+      for (let i = 0; i < level.rideGears.length; i++) {
+        const res = Aeolian.Gears.resolvePlayerGear(level.rideGears[i], player);
+        if (res === "knockback") {
+          Aeolian.Audio.playHazard();
+          spawnParticles(px, py, 12, "#e88b61", 160, 1.1);
+        }
+      }
+    }
+
     // Hazards (steam grates)
     if (player.invulnTimer <= 0) {
       for (let i = 0; i < level.hazards.length; i++) {
@@ -496,6 +507,13 @@
     // Wind zones
     Aeolian.Wind.drawZones(ctx, level.windZones, worldTime);
 
+    // Rideable interactive gears
+    if (level.rideGears) {
+      for (let i = 0; i < level.rideGears.length; i++) {
+        Aeolian.Gears.drawRideableGear(ctx, level.rideGears[i], worldTime);
+      }
+    }
+
     // Platforms
     for (let i = 0; i < level.platforms.length; i++) {
       drawPlatform(level.platforms[i]);
@@ -549,7 +567,19 @@
     if (state === "playing") {
       stageTime += dt;
       Aeolian.Gears.updateMovingPlatforms(level.platforms, worldTime);
+      Aeolian.Gears.updateRideableGears(level.rideGears, dt);
       Aeolian.Wind.update(dt, level.width, level.height);
+
+      // Flash nearest gear on Space or canvas tap
+      if (input.flashPressed && level.rideGears) {
+        const fx = input.flashTap ? input.flashTap.x + cam.x : player.x + player.w * 0.5;
+        const fy = input.flashTap ? input.flashTap.y + cam.y : player.y + player.h * 0.5;
+        const hitGear = Aeolian.Gears.flashNearest(level.rideGears, fx, fy, 180);
+        if (hitGear) {
+          Aeolian.Audio.playCheckpoint();
+          spawnParticles(hitGear.x, hitGear.y, 16, "#5ef09b", 150, 1.0);
+        }
+      }
       Aeolian.Player.update(player, input, level.platforms, level.windZones, dt, {
         onJump: (p) => {
           Aeolian.Audio.playJump();

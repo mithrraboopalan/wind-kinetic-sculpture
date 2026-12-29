@@ -68,6 +68,9 @@ Aeolian.Levels = (function () {
         { x: 310, y: 480, radius: 74, teeth: 14, speed: 0.25, color: "#9e773c", alpha: 0.35 },
         { x: 1040, y: 540, radius: 110, teeth: 18, speed: -0.18, color: "#7b6240", alpha: 0.32 },
         { x: 1850, y: 280, radius: 92, teeth: 16, speed: 0.22, color: "#4c8f86", alpha: 0.32 }
+      ],
+      rideGears: [
+        { x: 740, y: 400, radius: 58, teeth: 12, speed: 1.9, angle: 0, gapIndex: 9, frozen: false, freezeTimer: 0, freezeDuration: 4.5 }
       ]
     },
     {
@@ -132,6 +135,9 @@ Aeolian.Levels = (function () {
         { x: 520, y: 430, radius: 102, teeth: 18, speed: 0.3, color: "#b96e43", alpha: 0.3 },
         { x: 1200, y: 450, radius: 128, teeth: 20, speed: -0.22, color: "#d4a353", alpha: 0.25 },
         { x: 2020, y: 390, radius: 96, teeth: 16, speed: 0.34, color: "#4ca397", alpha: 0.28 }
+      ],
+      rideGears: [
+        { x: 1140, y: 410, radius: 64, teeth: 12, speed: -2.1, angle: 0, gapIndex: 9, frozen: false, freezeTimer: 0, freezeDuration: 4.5 }
       ]
     },
     {
@@ -200,6 +206,9 @@ Aeolian.Levels = (function () {
         { x: 640, y: 640, radius: 130, teeth: 20, speed: 0.22, color: "#4ca397", alpha: 0.26 },
         { x: 1320, y: 420, radius: 112, teeth: 18, speed: -0.28, color: "#d4a353", alpha: 0.28 },
         { x: 1700, y: 260, radius: 140, teeth: 22, speed: 0.18, color: "#b96e43", alpha: 0.26 }
+      ],
+      rideGears: [
+        { x: 860, y: 580, radius: 62, teeth: 12, speed: 2.3, angle: 0, gapIndex: 9, frozen: false, freezeTimer: 0, freezeDuration: 4.2 }
       ]
     }
   ];
@@ -226,7 +235,8 @@ Aeolian.Levels = (function () {
       chimes: raw.chimes.map((c) => ({ ...c, collected: false })),
       checkpoints: raw.checkpoints.map((cp) => ({ ...cp, active: false })),
       beacon: { ...raw.beacon },
-      bgGears: raw.bgGears.map((g) => ({ ...g }))
+      bgGears: raw.bgGears.map((g) => ({ ...g })),
+      rideGears: (raw.rideGears || []).map((g) => ({ ...g }))
     };
   }
 

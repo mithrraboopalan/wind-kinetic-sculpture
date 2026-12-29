@@ -225,9 +225,187 @@ Aeolian.Gears = (function () {
     ctx.restore();
   }
 
+  function updateRideableGears(gears, dt) {
+    if (!gears) return;
+    for (let i = 0; i < gears.length; i++) {
+      const g = gears[i];
+      if (g.freezeTimer > 0) {
+        g.freezeTimer = Math.max(0, g.freezeTimer - dt);
+        g.frozen = g.freezeTimer > 0;
+      } else {
+        g.frozen = false;
+        g.angle = (g.angle || 0) + (g.speed || 1.8) * dt;
+      }
+    }
+  }
+
+  function flashNearest(gears, px, py, maxDist) {
+    if (!gears) return null;
+    let best = null;
+    let bestDist = maxDist || 190;
+    for (let i = 0; i < gears.length; i++) {
+      const g = gears[i];
+      const d = Math.hypot(px - g.x, py - g.y) - g.radius;
+      if (d < bestDist) {
+        bestDist = d;
+        best = g;
+      }
+    }
+    if (best) {
+      best.freezeTimer = best.freezeDuration || 4.0;
+      best.frozen = true;
+    }
+    return best;
+  }
+
+  function drawRideableGear(ctx, gear, time) {
+    const { x, y, radius, teeth = 12, angle = 0, frozen = false, gapIndex = 0 } = gear;
+    const outerR = radius + 12;
+    const innerR = radius * 0.84;
+    const holeR = radius * 0.3;
+    const step = (Math.PI * 2) / teeth;
+
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Subtle freeze halo when frozen
+    if (frozen) {
+      ctx.strokeStyle = "rgba(94, 214, 196, 0.72)";
+      ctx.lineWidth = 4;
+      ctx.setLineDash([10, 8]);
+      ctx.beginPath();
+      ctx.arc(0, 0, outerR + 10, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    ctx.rotate(angle);
+
+    // Gear body with teeth (leave one gap slightly wider & highlighted green)
+    ctx.beginPath();
+    for (let i = 0; i < teeth; i++) {
+      const a0 = i * step;
+      const a1 = a0 + step * 0.22;
+      const a2 = a0 + step * 0.48;
+      const a3 = a0 + step * 0.7;
+      if (i === 0) {
+        ctx.moveTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
+      } else {
+        ctx.lineTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
+      }
+      if (i !== gapIndex) {
+        ctx.lineTo(Math.cos(a1) * outerR, Math.sin(a1) * outerR);
+        ctx.lineTo(Math.cos(a2) * outerR, Math.sin(a2) * outerR);
+      } else {
+        // Green safe boarding gap recessed slightly
+        ctx.lineTo(Math.cos(a1) * (innerR - 6), Math.sin(a1) * (innerR - 6));
+        ctx.lineTo(Math.cos(a2) * (innerR - 6), Math.sin(a2) * (innerR - 6));
+      }
+      ctx.lineTo(Math.cos(a3) * innerR, Math.sin(a3) * innerR);
+    }
+    ctx.closePath();
+    ctx.fillStyle = frozen ? "#7f8f8c" : "#c79144";
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = "#2b1e12";
+    ctx.stroke();
+
+    // Highlighted GREEN safe gap arc
+    const gapStart = gapIndex * step;
+    const gapEnd = gapStart + step * 0.72;
+    ctx.strokeStyle = frozen ? "#5ef09b" : "#3bc473";
+    ctx.lineWidth = frozen ? 11 : 8;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.arc(0, 0, innerR - 2, gapStart, gapEnd);
+    ctx.stroke();
+
+    // Inner dark recessed wheel
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.66, 0, Math.PI * 2);
+    ctx.fillStyle = "#283038";
+    ctx.fill();
+
+    // Copper spokes
+    ctx.strokeStyle = frozen ? "#5ec4b6" : "#b96e43";
+    ctx.lineWidth = 7;
+    const spokeCount = 4;
+    for (let i = 0; i < spokeCount; i++) {
+      const a = (i * Math.PI * 2) / spokeCount;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a) * radius * 0.66, Math.sin(a) * radius * 0.66);
+      ctx.stroke();
+    }
+
+    // Hub
+    ctx.beginPath();
+    ctx.arc(0, 0, holeR, 0, Math.PI * 2);
+    ctx.fillStyle = "#e6c37b";
+    ctx.fill();
+    ctx.strokeStyle = "#2b241c";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function normalizeAngle(a) {
+    let n = a % (Math.PI * 2);
+    if (n < 0) n += Math.PI * 2;
+    return n;
+  }
+
+  function resolvePlayerGear(gear, player) {
+    const px = player.x + player.w * 0.5;
+    const py = player.y + player.h * 0.5;
+    const dx = px - gear.x;
+    const dy = py - gear.y;
+    const dist = Math.hypot(dx, dy);
+    const touchR = gear.radius + 16;
+
+    if (dist > touchR + 12) return null;
+
+    const worldAngle = Math.atan2(dy, dx);
+    const localAngle = normalizeAngle(worldAngle - (gear.angle || 0));
+    const step = (Math.PI * 2) / (gear.teeth || 12);
+    const gapCenter = (gear.gapIndex || 0) * step + step * 0.36;
+    let diff = Math.abs(localAngle - gapCenter);
+    if (diff > Math.PI) diff = Math.PI * 2 - diff;
+    const inGreenGap = diff < step * 0.52;
+
+    if (gear.frozen && inGreenGap && player.vy >= -40) {
+      // Safe foothold inside the green gap while frozen
+      const standR = gear.radius * 0.84 - 4;
+      if (dist <= standR + 18) {
+        const nx = dx / (dist || 1);
+        const ny = dy / (dist || 1);
+        player.x = gear.x + nx * (standR + 4) - player.w * 0.5;
+        player.y = gear.y + ny * (standR + 4) - player.h;
+        player.vy = 0;
+        player.onGround = true;
+        return "ride";
+      }
+    } else if (!gear.frozen && dist < touchR + 4 && player.invulnTimer <= 0) {
+      // Fast-spinning gear knocks the player back
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      player.vx = nx * 360;
+      player.vy = Math.min(-260, ny * 260);
+      player.invulnTimer = 0.5;
+      return "knockback";
+    }
+
+    return null;
+  }
+
   return {
     drawGear,
     updateMovingPlatforms,
+    updateRideableGears,
+    flashNearest,
+    drawRideableGear,
+    resolvePlayerGear,
     drawChime,
     drawCheckpoint,
     drawBeacon
