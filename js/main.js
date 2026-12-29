@@ -264,20 +264,91 @@
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, viewW, viewH);
 
-    // Warm sun disc
-    const sunX = viewW * 0.78 - cam.x * 0.03;
-    const sunY = viewH * 0.24 - cam.y * 0.02;
-    const sunGlow = ctx.createRadialGradient(sunX, sunY, 12, sunX, sunY, 160);
-    sunGlow.addColorStop(0, "rgba(255, 240, 200, 0.85)");
-    sunGlow.addColorStop(0.35, "rgba(248, 212, 145, 0.28)");
-    sunGlow.addColorStop(1, "rgba(248, 212, 145, 0)");
+    // Dusk horizon glow
+    const sunX = viewW * 0.74 - cam.x * 0.03;
+    const sunY = viewH * 0.62 - cam.y * 0.02;
+    const sunGlow = ctx.createRadialGradient(sunX, sunY, 18, sunX, sunY, 260);
+    sunGlow.addColorStop(0, "rgba(224, 146, 86, 0.42)");
+    sunGlow.addColorStop(0.42, "rgba(185, 110, 67, 0.18)");
+    sunGlow.addColorStop(1, "rgba(15, 23, 36, 0)");
     ctx.fillStyle = sunGlow;
     ctx.beginPath();
-    ctx.arc(sunX, sunY, 160, 0, Math.PI * 2);
+    ctx.arc(sunX, sunY, 260, 0, Math.PI * 2);
     ctx.fill();
 
-    // Distant canyon ridges (parallax)
-    ctx.fillStyle = "rgba(32, 42, 48, 0.24)";
+    // Subtle dusk stars
+    ctx.fillStyle = "rgba(245, 236, 220, 0.35)";
+    for (let i = 0; i < 24; i++) {
+      const sx = ((i * 197 + 43) % viewW);
+      const sy = ((i * 89 + 17) % Math.max(120, Math.floor(viewH * 0.48)));
+      const tw = 1 + Math.sin(worldTime * 1.4 + i) * 0.45;
+      ctx.beginPath();
+      ctx.arc(sx, sy, tw, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Layered slowly turning grand kinetic wind-sculpture in the background
+    const scX = viewW * 0.52 - cam.x * 0.06;
+    const scY = viewH * 0.44 - cam.y * 0.04;
+    const scR = Math.min(viewW, viewH) * 0.34;
+    ctx.save();
+    ctx.translate(scX, scY);
+
+    // Outer slow brass ring
+    ctx.save();
+    ctx.rotate(worldTime * 0.08);
+    ctx.strokeStyle = "rgba(212, 163, 83, 0.16)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, scR, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Radial sculpture vanes
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI * 2) / 12;
+      ctx.save();
+      ctx.rotate(a);
+      ctx.strokeStyle = i % 2 === 0 ? "rgba(185, 110, 67, 0.18)" : "rgba(76, 163, 151, 0.2)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(scR * 0.28, 0);
+      ctx.lineTo(scR * 0.98, 0);
+      ctx.stroke();
+
+      ctx.fillStyle = i % 3 === 0 ? "rgba(76, 163, 151, 0.16)" : "rgba(212, 163, 83, 0.14)";
+      ctx.beginPath();
+      ctx.moveTo(scR * 0.62, 0);
+      ctx.quadraticCurveTo(scR * 0.82, -18, scR * 0.96, 0);
+      ctx.quadraticCurveTo(scR * 0.82, 10, scR * 0.62, 0);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // Counter-rotating inner copper ring
+    ctx.save();
+    ctx.rotate(-worldTime * 0.13);
+    ctx.strokeStyle = "rgba(185, 110, 67, 0.22)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([12, 10]);
+    ctx.beginPath();
+    ctx.arc(0, 0, scR * 0.62, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // Core teal wind eye
+    const coreGlow = ctx.createRadialGradient(0, 0, 4, 0, 0, scR * 0.26);
+    coreGlow.addColorStop(0, "rgba(86, 214, 198, 0.24)");
+    coreGlow.addColorStop(1, "rgba(86, 214, 198, 0)");
+    ctx.fillStyle = coreGlow;
+    ctx.beginPath();
+    ctx.arc(0, 0, scR * 0.26, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Distant foundry ridges (parallax)
+    ctx.fillStyle = "rgba(16, 22, 30, 0.42)";
     ctx.beginPath();
     ctx.moveTo(0, viewH);
     for (let x = -40; x <= viewW + 80; x += 80) {
@@ -294,13 +365,13 @@
       const tx = ((i * 380 - cam.x * 0.2) % (viewW + 460)) - 120;
       const drawX = tx < -140 ? tx + viewW + 460 : tx;
       const ty = viewH * 0.72 + (i % 2) * 32;
-      ctx.fillStyle = "rgba(28, 36, 42, 0.3)";
+      ctx.fillStyle = "rgba(18, 24, 30, 0.55)";
       ctx.fillRect(drawX - 8, ty - 110, 16, 220);
 
       ctx.save();
       ctx.translate(drawX, ty - 104);
-      ctx.rotate(worldTime * (0.35 + i * 0.08) * (i % 2 === 0 ? 1 : -1));
-      ctx.strokeStyle = "rgba(28, 36, 42, 0.34)";
+      ctx.rotate(worldTime * (0.28 + i * 0.07) * (i % 2 === 0 ? 1 : -1));
+      ctx.strokeStyle = "rgba(212, 163, 83, 0.28)";
       ctx.lineWidth = 4;
       for (let b = 0; b < 4; b++) {
         ctx.rotate(Math.PI / 2);
@@ -316,24 +387,31 @@
   function drawPlatform(p) {
     ctx.save();
     if (p.style === "stone") {
-      ctx.fillStyle = "#464d52";
+      ctx.fillStyle = "#2b323b";
       ctx.fillRect(p.x, p.y, p.w, p.h);
-      // Warm sandstone top ledge
-      ctx.fillStyle = "#c9ab7a";
-      ctx.fillRect(p.x, p.y, p.w, 12);
-      ctx.fillStyle = "#8c724c";
-      ctx.fillRect(p.x, p.y + 12, p.w, 4);
-      ctx.strokeStyle = "rgba(24, 20, 16, 0.45)";
+      // Burnished brass & copper ledge trim
+      ctx.fillStyle = "#c9964c";
+      ctx.fillRect(p.x, p.y, p.w, 10);
+      ctx.fillStyle = "#7a4a2a";
+      ctx.fillRect(p.x, p.y + 10, p.w, 5);
+      // Subtle green safe-edge indicator strips
+      ctx.fillStyle = "rgba(88, 214, 132, 0.72)";
+      ctx.fillRect(p.x + 2, p.y, 18, 3);
+      ctx.fillRect(p.x + p.w - 20, p.y, 18, 3);
+      ctx.strokeStyle = "rgba(12, 16, 20, 0.65)";
       ctx.lineWidth = 2;
       ctx.strokeRect(p.x, p.y, p.w, p.h);
     } else if (p.style === "brass") {
       const grad = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
       grad.addColorStop(0, "#e3bc71");
-      grad.addColorStop(0.5, "#b38038");
-      grad.addColorStop(1, "#6d4b1e");
+      grad.addColorStop(0.5, "#b96e43");
+      grad.addColorStop(1, "#5c351e");
       ctx.fillStyle = grad;
       ctx.fillRect(p.x, p.y, p.w, p.h);
-      ctx.strokeStyle = "#3b2810";
+      // Green safe landing edge glow
+      ctx.fillStyle = "rgba(88, 214, 132, 0.78)";
+      ctx.fillRect(p.x + 2, p.y, p.w - 4, 3);
+      ctx.strokeStyle = "#2a1a10";
       ctx.lineWidth = 2;
       ctx.strokeRect(p.x, p.y, p.w, p.h);
       // Rivets
@@ -344,12 +422,14 @@
         ctx.fill();
       }
     } else {
-      // Moving kinetic platform
-      ctx.fillStyle = "#3d6b66";
+      // Moving kinetic platform (green safe cue + teal wind accent)
+      ctx.fillStyle = "#234a43";
       ctx.fillRect(p.x, p.y, p.w, p.h);
-      ctx.fillStyle = "#5ec4b6";
-      ctx.fillRect(p.x, p.y, p.w, 8);
-      ctx.strokeStyle = "#f2cf84";
+      ctx.fillStyle = "#52d189";
+      ctx.fillRect(p.x, p.y, p.w, 6);
+      ctx.fillStyle = "#4cc9b8";
+      ctx.fillRect(p.x, p.y + 6, p.w, 3);
+      ctx.strokeStyle = "#d4a353";
       ctx.lineWidth = 2;
       ctx.strokeRect(p.x, p.y, p.w, p.h);
     }

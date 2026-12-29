@@ -73,21 +73,21 @@ Aeolian.Wind = (function () {
         : ctx.createLinearGradient(z.x, z.y, z.x + z.w, z.y);
 
       if (isVertical) {
-        grad.addColorStop(0, "rgba(130, 224, 210, 0.24)");
-        grad.addColorStop(1, "rgba(130, 224, 210, 0.04)");
+        grad.addColorStop(0, "rgba(62, 207, 192, 0.28)");
+        grad.addColorStop(1, "rgba(44, 158, 148, 0.04)");
       } else {
-        grad.addColorStop(0, "rgba(242, 207, 132, 0.18)");
-        grad.addColorStop(0.5, "rgba(242, 207, 132, 0.08)");
-        grad.addColorStop(1, "rgba(242, 207, 132, 0.18)");
+        grad.addColorStop(0, "rgba(76, 201, 188, 0.20)");
+        grad.addColorStop(0.5, "rgba(76, 201, 188, 0.07)");
+        grad.addColorStop(1, "rgba(76, 201, 188, 0.20)");
       }
       ctx.fillStyle = grad;
       ctx.fillRect(z.x, z.y, z.w, z.h);
 
-      // Animated wind ribbons inside the zone
+      // Animated wind ribbons inside the zone (teal wind accents)
       const lineCount = isVertical ? Math.max(4, Math.floor(z.w / 28)) : Math.max(3, Math.floor(z.h / 26));
       ctx.strokeStyle = isVertical
-        ? "rgba(195, 248, 240, 0.48)"
-        : "rgba(255, 232, 178, 0.42)";
+        ? "rgba(110, 240, 224, 0.56)"
+        : "rgba(96, 224, 210, 0.48)";
       ctx.lineWidth = 2;
       ctx.lineCap = "round";
 
@@ -141,7 +141,7 @@ Aeolian.Wind = (function () {
     ctx.lineCap = "round";
     for (let i = 0; i < streaks.length; i++) {
       const s = streaks[i];
-      ctx.strokeStyle = `rgba(255, 246, 226, ${s.alpha.toFixed(3)})`;
+      ctx.strokeStyle = `rgba(116, 226, 212, ${(s.alpha * 1.15).toFixed(3)})`;
       ctx.beginPath();
       ctx.moveTo(s.x, s.y);
       ctx.lineTo(s.x + s.len, s.y);
