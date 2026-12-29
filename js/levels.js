@@ -30,7 +30,6 @@ Aeolian.Levels = (function () {
         { x: 0, y: 600, w: 420, h: 240, style: "stone" },
         { x: 490, y: 550, w: 220, h: 46, style: "brass" },
         { x: 780, y: 500, w: 180, h: 46, style: "stone" },
-        // Updraft canyon gap
         { x: 1120, y: 360, w: 240, h: 46, style: "brass" },
         { x: 1440, y: 420, w: 220, h: 46, style: "stone" },
         {
@@ -74,17 +73,17 @@ Aeolian.Levels = (function () {
         { x: 1850, y: 280, radius: 92, teeth: 16, speed: 0.22, color: "#4c8f86", alpha: 0.32 }
       ],
       rideGears: [
-        { x: 740, y: 400, radius: 58, teeth: 12, speed: 1.9, angle: 0, gapIndex: 9, frozen: false, freezeTimer: 0, freezeDuration: 3.0 }
+        { x: 740, y: 400, radius: 58, teeth: 12, speed: 1.7, angle: 0, gapIndex: 9, frozen: false, freezeTimer: 0, freezeDuration: 3.0 }
       ],
       stroboscopes: [
         { x: 645, y: 455, range: 175, gearIndex: 0, cooldown: 0, cooldownDuration: 2.2 }
       ],
       conveyors: [
-        { x: 490, y: 550, w: 220, h: 16, speed: 120, dir: 1 }
+        { x: 490, y: 550, w: 220, h: 16, speed: 110, dir: 1 }
       ]
     },
     {
-      name: "2 · Copper Turbine Hall",
+      name: "Copper Turbine Hall",
       subtitle: "Crosswind Bridges",
       width: 2750,
       height: 860,
@@ -150,19 +149,161 @@ Aeolian.Levels = (function () {
         { x: 2020, y: 390, radius: 96, teeth: 16, speed: 0.34, color: "#4ca397", alpha: 0.28 }
       ],
       rideGears: [
-        { x: 1140, y: 410, radius: 64, teeth: 12, speed: -2.1, angle: 0, gapIndex: 9, frozen: false, freezeTimer: 0, freezeDuration: 3.0 }
+        { x: 1140, y: 410, radius: 64, teeth: 12, speed: -2.0, angle: 0, gapIndex: 9, frozen: false, freezeTimer: 0, freezeDuration: 3.0 }
       ],
       stroboscopes: [
         { x: 1030, y: 455, range: 185, gearIndex: 0, cooldown: 0, cooldownDuration: 2.2 }
       ],
       conveyors: [
-        { x: 960, y: 490, w: 220, h: 16, speed: 135, dir: 1 }
+        { x: 960, y: 490, w: 220, h: 16, speed: 130, dir: 1 }
       ]
     },
     {
-      name: "3 · Aeolian Spire",
-      subtitle: "Grand Summit Sculpture",
-      width: 2200,
+      name: "Bellows Gallery",
+      subtitle: "Twin Conveyors",
+      width: 2600,
+      height: 880,
+      spawn: { x: 90, y: 640 },
+      skyTop: "#121828",
+      skyMid: "#233447",
+      skyBottom: "#594132",
+      platforms: [
+        { x: 0, y: 660, w: 340, h: 220, style: "stone" },
+        { x: 420, y: 610, w: 240, h: 44, style: "brass" },
+        { x: 740, y: 540, w: 240, h: 44, style: "stone" },
+        { x: 1080, y: 470, w: 220, h: 44, style: "brass" },
+        { x: 1410, y: 510, w: 200, h: 44, style: "stone" },
+        { x: 1730, y: 390, w: 220, h: 44, style: "brass" },
+        {
+          x: 2020,
+          y: 350,
+          w: 150,
+          h: 32,
+          style: "kinetic",
+          move: { ampX: 0, ampY: 80, speed: 1.65, phase: 0.4 }
+        },
+        { x: 2240, y: 320, w: 340, h: 560, style: "stone" }
+      ],
+      windZones: [
+        { x: 1580, y: 200, w: 140, h: 420, fx: 30, fy: -1720 },
+        { x: 640, y: 360, w: 260, h: 160, fx: -280, fy: 0 }
+      ],
+      hazards: [
+        { x: 1160, y: 456, w: 68, h: 14 },
+        { x: 1810, y: 376, w: 68, h: 14 }
+      ],
+      chimes: [
+        { x: 280, y: 600 },
+        { x: 540, y: 550 },
+        { x: 860, y: 480 },
+        { x: 1190, y: 390 },
+        { x: 1510, y: 450 },
+        { x: 1650, y: 290 },
+        { x: 1840, y: 310 },
+        { x: 2300, y: 260 }
+      ],
+      checkpoints: [
+        { x: 1490, y: 510 }
+      ],
+      passengers: [
+        { x: 210, y: 660, state: "waiting" }
+      ],
+      station: { x: 2320, y: 320 },
+      beacon: { x: 2450, y: 320 },
+      bgGears: [
+        { x: 560, y: 480, radius: 94, teeth: 16, speed: 0.32, color: "#b96e43", alpha: 0.28 },
+        { x: 1400, y: 380, radius: 118, teeth: 20, speed: -0.26, color: "#d4a353", alpha: 0.26 }
+      ],
+      rideGears: [
+        { x: 1020, y: 400, radius: 60, teeth: 12, speed: 2.2, angle: 0, gapIndex: 9, frozen: false, freezeTimer: 0, freezeDuration: 3.0 }
+      ],
+      stroboscopes: [
+        { x: 920, y: 495, range: 185, gearIndex: 0, cooldown: 0, cooldownDuration: 2.1 }
+      ],
+      conveyors: [
+        { x: 420, y: 610, w: 240, h: 16, speed: 140, dir: 1 },
+        { x: 740, y: 540, w: 240, h: 16, speed: 145, dir: -1 }
+      ]
+    },
+    {
+      name: "Pendulum Vault",
+      subtitle: "High Counterweights",
+      width: 2650,
+      height: 940,
+      spawn: { x: 100, y: 740 },
+      skyTop: "#151120",
+      skyMid: "#2f2438",
+      skyBottom: "#5c4036",
+      platforms: [
+        { x: 0, y: 760, w: 340, h: 180, style: "stone" },
+        { x: 410, y: 680, w: 200, h: 44, style: "brass" },
+        {
+          x: 690,
+          y: 620,
+          w: 150,
+          h: 32,
+          style: "kinetic",
+          move: { ampX: 85, ampY: 0, speed: 1.55, phase: 0 }
+        },
+        { x: 950, y: 560, w: 230, h: 44, style: "stone" },
+        { x: 1260, y: 470, w: 220, h: 44, style: "brass" },
+        { x: 1580, y: 400, w: 210, h: 44, style: "stone" },
+        {
+          x: 1880,
+          y: 350,
+          w: 150,
+          h: 32,
+          style: "kinetic",
+          move: { ampX: 0, ampY: 90, speed: 1.8, phase: 0.9 }
+        },
+        { x: 2120, y: 290, w: 480, h: 650, style: "stone" }
+      ],
+      windZones: [
+        { x: 1170, y: 260, w: 110, h: 360, fx: 40, fy: -1760 },
+        { x: 1470, y: 200, w: 120, h: 340, fx: 30, fy: -1720 },
+        { x: 640, y: 430, w: 300, h: 160, fx: 420, fy: 0 }
+      ],
+      hazards: [
+        { x: 1020, y: 546, w: 72, h: 14 },
+        { x: 1650, y: 386, w: 68, h: 14 }
+      ],
+      chimes: [
+        { x: 260, y: 700 },
+        { x: 510, y: 620 },
+        { x: 760, y: 540 },
+        { x: 1065, y: 470 },
+        { x: 1365, y: 400 },
+        { x: 1530, y: 290 },
+        { x: 1685, y: 320 },
+        { x: 2210, y: 230 }
+      ],
+      checkpoints: [
+        { x: 1360, y: 470 }
+      ],
+      passengers: [
+        { x: 210, y: 760, state: "waiting" }
+      ],
+      station: { x: 2240, y: 290 },
+      beacon: { x: 2410, y: 290 },
+      bgGears: [
+        { x: 610, y: 540, radius: 112, teeth: 18, speed: 0.34, color: "#d4a353", alpha: 0.25 },
+        { x: 1380, y: 360, radius: 124, teeth: 20, speed: -0.3, color: "#4ca397", alpha: 0.27 }
+      ],
+      rideGears: [
+        { x: 1160, y: 440, radius: 62, teeth: 12, speed: -2.4, angle: 0, gapIndex: 9, frozen: false, freezeTimer: 0, freezeDuration: 3.0 }
+      ],
+      stroboscopes: [
+        { x: 1040, y: 515, range: 190, gearIndex: 0, cooldown: 0, cooldownDuration: 2.0 }
+      ],
+      conveyors: [
+        { x: 950, y: 560, w: 230, h: 16, speed: 155, dir: -1 },
+        { x: 1260, y: 470, w: 220, h: 16, speed: 155, dir: 1 }
+      ]
+    },
+    {
+      name: "Grand Wind Spire",
+      subtitle: "Final Ascent",
+      width: 2250,
       height: 1120,
       spawn: { x: 110, y: 920 },
       skyTop: "#0b141e",
@@ -189,7 +330,7 @@ Aeolian.Levels = (function () {
           w: 160,
           h: 32,
           style: "kinetic",
-          move: { ampX: 90, ampY: 0, speed: 1.6, phase: 0.6 }
+          move: { ampX: 90, ampY: 0, speed: 1.65, phase: 0.6 }
         },
         { x: 1260, y: 240, w: 200, h: 44, style: "stone" },
         { x: 1560, y: 210, w: 460, h: 920, style: "stone" }
@@ -229,13 +370,14 @@ Aeolian.Levels = (function () {
         { x: 1700, y: 260, radius: 140, teeth: 22, speed: 0.18, color: "#b96e43", alpha: 0.26 }
       ],
       rideGears: [
-        { x: 860, y: 580, radius: 62, teeth: 12, speed: 2.3, angle: 0, gapIndex: 9, frozen: false, freezeTimer: 0, freezeDuration: 3.0 }
+        { x: 860, y: 580, radius: 62, teeth: 12, speed: 2.6, angle: 0, gapIndex: 9, frozen: false, freezeTimer: 0, freezeDuration: 3.0 }
       ],
       stroboscopes: [
-        { x: 760, y: 690, range: 190, gearIndex: 0, cooldown: 0, cooldownDuration: 2.2 }
+        { x: 760, y: 690, range: 190, gearIndex: 0, cooldown: 0, cooldownDuration: 1.9 }
       ],
       conveyors: [
-        { x: 700, y: 740, w: 190, h: 16, speed: 145, dir: -1 }
+        { x: 700, y: 740, w: 190, h: 16, speed: 165, dir: -1 },
+        { x: 1190, y: 560, w: 240, h: 16, speed: 165, dir: 1 }
       ]
     }
   ];
