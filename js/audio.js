@@ -209,6 +209,85 @@ Aeolian.Audio = (function () {
     });
   }
 
+  function playFlash() {
+    if (muted) return;
+    const c = ensureContext();
+    if (!c) return;
+    const now = c.currentTime;
+
+    // Crisp camera/stroboscope shutter ping
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(1480, now);
+    osc.frequency.exponentialRampToValueAtTime(620, now + 0.16);
+
+    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+    osc.connect(gain);
+    gain.connect(c.destination);
+    osc.start(now);
+    osc.stop(now + 0.24);
+  }
+
+  function playGust() {
+    if (muted) return;
+    const c = ensureContext();
+    if (!c) return;
+    const now = c.currentTime;
+
+    const bufferSize = Math.floor(c.sampleRate * 0.45);
+    const buffer = c.createBuffer(1, bufferSize, c.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+
+    const noise = c.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = c.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(240, now);
+    filter.frequency.exponentialRampToValueAtTime(1250, now + 0.2);
+    filter.frequency.exponentialRampToValueAtTime(320, now + 0.44);
+    filter.Q.value = 1.6;
+
+    const gain = c.createGain();
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.16, now + 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(c.destination);
+    noise.start(now);
+    noise.stop(now + 0.45);
+  }
+
+  function playConveyorReverse() {
+    if (muted) return;
+    const c = ensureContext();
+    if (!c) return;
+    const now = c.currentTime;
+
+    [330, 261.63, 392].forEach((freq, i) => {
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = "square";
+      const t = now + i * 0.055;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.06, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+
+      osc.connect(gain);
+      gain.connect(c.destination);
+      osc.start(t);
+      osc.stop(t + 0.09);
+    });
+  }
+
   return {
     unlock,
     isMuted,
@@ -217,8 +296,14 @@ Aeolian.Audio = (function () {
     playJump,
     playLand,
     playChime,
+    playOrb: playChime,
     playCheckpoint,
+    playFlash,
+    playGust,
+    playConveyorReverse,
     playHazard,
-    playBeacon
+    playDamage: playHazard,
+    playBeacon,
+    playVictory: playBeacon
   };
 })();

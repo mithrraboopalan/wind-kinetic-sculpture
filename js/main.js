@@ -879,7 +879,7 @@
           radius: 16,
           maxRadius: 230
         });
-        Aeolian.Audio.playCheckpoint();
+        Aeolian.Audio.playGust();
         spawnParticles(player.x + player.w * 0.5, player.y + player.h * 0.5, 16, "#5ef0db", 180, 1.0);
       }
 
@@ -981,6 +981,7 @@
           // Every 3rd flash reverses the conveyors
           if (flashCount >= 3) {
             flashCount = 0;
+            Aeolian.Audio.playConveyorReverse();
             if (level.conveyors) {
               for (let j = 0; j < level.conveyors.length; j++) {
                 const c = level.conveyors[j];
@@ -990,7 +991,7 @@
             }
           }
           spawnParticles(d.target.x, d.target.y, 14, "#ffffff", 150, 1.0);
-          Aeolian.Audio.playCheckpoint();
+          Aeolian.Audio.playFlash();
           shutterDiscs.splice(i, 1);
         } else {
           d.x += (dx / dist) * d.speed * dt;
