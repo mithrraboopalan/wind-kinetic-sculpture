@@ -8,6 +8,7 @@
   const hudOrbs = document.getElementById("hud-orbs");
   const hudSector = document.getElementById("hud-sector");
   const hudHearts = document.getElementById("hud-hearts");
+  const controlBar = document.getElementById("control-bar");
   const touchControls = document.getElementById("touch-controls");
 
   const overlayTitle = document.getElementById("overlay-title");
@@ -56,6 +57,8 @@
   let windState = "normal"; // "normal" | "warning" | "lull"
   let hearts = 3;
   const MAX_HEARTS = 3;
+  let shakeTimer = 0;
+  let shakeIntensity = 0;
   let flashAlpha = 0;
   let flashCount = 0;
   let shutterDiscs = [];
@@ -173,6 +176,7 @@
     overlayComplete.classList.toggle("hidden", state !== "complete");
     overlayGameOver.classList.toggle("hidden", state !== "gameover");
     hud.classList.toggle("hidden", state === "title");
+    if (controlBar) controlBar.classList.toggle("hidden", state !== "playing");
     touchControls.classList.toggle("hidden", state !== "playing");
   }
 
@@ -215,6 +219,8 @@
 
   function loseHeart() {
     hearts = Math.max(0, hearts - 1);
+    shakeTimer = 0.28;
+    shakeIntensity = 9;
     Aeolian.Audio.playHazard();
     if (hearts <= 0) {
       const score = getScore();
@@ -582,7 +588,13 @@
     drawSkyAndParallax();
 
     ctx.save();
-    ctx.translate(-Math.round(cam.x), -Math.round(cam.y));
+    let shakeX = 0;
+    let shakeY = 0;
+    if (shakeTimer > 0) {
+      shakeX = (Math.random() - 0.5) * 2 * shakeIntensity * (shakeTimer / 0.28);
+      shakeY = (Math.random() - 0.5) * 2 * shakeIntensity * (shakeTimer / 0.28);
+    }
+    ctx.translate(-Math.round(cam.x) + shakeX, -Math.round(cam.y) + shakeY);
 
     // Ambient wind streaks across the world
     Aeolian.Wind.drawAmbientStreaks(ctx);
@@ -931,9 +943,12 @@
         }
       }
 
-      // Decay white flash overlay
+      // Decay white flash overlay & screen shake
       if (flashAlpha > 0) {
         flashAlpha = Math.max(0, flashAlpha - dt * 2.8);
+      }
+      if (shakeTimer > 0) {
+        shakeTimer = Math.max(0, shakeTimer - dt);
       }
 
       // Fire shutter disc to nearest ready stroboscope on Space or canvas tap

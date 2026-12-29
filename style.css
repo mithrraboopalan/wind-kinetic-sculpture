@@ -135,7 +135,7 @@ body {
   transform: translateY(1px) scale(0.97);
 }
 
-/* Overlays */
+/* Overlays with smooth fade & scale transitions */
 .overlay {
   position: absolute;
   inset: 0;
@@ -146,6 +146,51 @@ body {
   background: rgba(16, 20, 24, 0.56);
   backdrop-filter: blur(4px);
   z-index: 20;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.28s ease, visibility 0.28s ease;
+}
+
+.overlay.hidden {
+  display: flex !important;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.overlay .card {
+  transform: translateY(0) scale(1);
+  transition: transform 0.28s ease;
+}
+
+.overlay.hidden .card {
+  transform: translateY(10px) scale(0.97);
+}
+
+/* Bottom Control Bar */
+#control-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgba(18, 22, 28, 0.76);
+  border: 1px solid rgba(212, 163, 83, 0.35);
+  color: rgba(245, 236, 220, 0.9);
+  font-size: 0.76rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 12;
+  backdrop-filter: blur(6px);
+}
+
+@media (max-width: 720px) {
+  #control-bar {
+    display: none !important;
+  }
 }
 
 .card {

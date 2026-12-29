@@ -122,6 +122,30 @@ Aeolian.Gears = (function () {
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
+    // Twinkling orbital sparkles around the orb
+    for (let s = 0; s < 3; s++) {
+      const a = time * 2.4 + (s * Math.PI * 2) / 3 + chime.x * 0.02;
+      const sx = Math.cos(a) * 16;
+      const sy = Math.sin(a) * 12;
+      const pulse = 0.55 + Math.sin(time * 7 + s * 2.1) * 0.45;
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.scale(pulse, pulse);
+      ctx.fillStyle = "#e8fffc";
+      ctx.beginPath();
+      ctx.moveTo(0, -3.5);
+      ctx.lineTo(1, -1);
+      ctx.lineTo(3.5, 0);
+      ctx.lineTo(1, 1);
+      ctx.lineTo(0, 3.5);
+      ctx.lineTo(-1, 1);
+      ctx.lineTo(-3.5, 0);
+      ctx.lineTo(-1, -1);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
     ctx.restore();
   }
 
