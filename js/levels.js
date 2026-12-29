@@ -70,7 +70,10 @@ Aeolian.Levels = (function () {
         { x: 1850, y: 280, radius: 92, teeth: 16, speed: 0.22, color: "#4c8f86", alpha: 0.32 }
       ],
       rideGears: [
-        { x: 740, y: 400, radius: 58, teeth: 12, speed: 1.9, angle: 0, gapIndex: 9, frozen: false, freezeTimer: 0, freezeDuration: 4.5 }
+        { x: 740, y: 400, radius: 58, teeth: 12, speed: 1.9, angle: 0, gapIndex: 9, frozen: false, freezeTimer: 0, freezeDuration: 3.0 }
+      ],
+      stroboscopes: [
+        { x: 645, y: 455, range: 175, gearIndex: 0, cooldown: 0, cooldownDuration: 2.2 }
       ]
     },
     {
@@ -137,7 +140,10 @@ Aeolian.Levels = (function () {
         { x: 2020, y: 390, radius: 96, teeth: 16, speed: 0.34, color: "#4ca397", alpha: 0.28 }
       ],
       rideGears: [
-        { x: 1140, y: 410, radius: 64, teeth: 12, speed: -2.1, angle: 0, gapIndex: 9, frozen: false, freezeTimer: 0, freezeDuration: 4.5 }
+        { x: 1140, y: 410, radius: 64, teeth: 12, speed: -2.1, angle: 0, gapIndex: 9, frozen: false, freezeTimer: 0, freezeDuration: 3.0 }
+      ],
+      stroboscopes: [
+        { x: 1030, y: 455, range: 185, gearIndex: 0, cooldown: 0, cooldownDuration: 2.2 }
       ]
     },
     {
@@ -208,7 +214,10 @@ Aeolian.Levels = (function () {
         { x: 1700, y: 260, radius: 140, teeth: 22, speed: 0.18, color: "#b96e43", alpha: 0.26 }
       ],
       rideGears: [
-        { x: 860, y: 580, radius: 62, teeth: 12, speed: 2.3, angle: 0, gapIndex: 9, frozen: false, freezeTimer: 0, freezeDuration: 4.2 }
+        { x: 860, y: 580, radius: 62, teeth: 12, speed: 2.3, angle: 0, gapIndex: 9, frozen: false, freezeTimer: 0, freezeDuration: 3.0 }
+      ],
+      stroboscopes: [
+        { x: 760, y: 690, range: 190, gearIndex: 0, cooldown: 0, cooldownDuration: 2.2 }
       ]
     }
   ];
@@ -236,7 +245,8 @@ Aeolian.Levels = (function () {
       checkpoints: raw.checkpoints.map((cp) => ({ ...cp, active: false })),
       beacon: { ...raw.beacon },
       bgGears: raw.bgGears.map((g) => ({ ...g })),
-      rideGears: (raw.rideGears || []).map((g) => ({ ...g }))
+      rideGears: (raw.rideGears || []).map((g) => ({ ...g })),
+      stroboscopes: (raw.stroboscopes || []).map((s) => ({ ...s }))
     };
   }
 

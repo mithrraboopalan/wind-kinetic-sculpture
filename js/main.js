@@ -46,6 +46,8 @@
   let worldTime = 0;
   let hearts = 3;
   const MAX_HEARTS = 3;
+  let flashAlpha = 0;
+  let shutterDiscs = [];
   let beaconAwakened = false;
   let lastTimestamp = 0;
 
@@ -114,6 +116,8 @@
     player = Aeolian.Player.create(level.spawn.x, level.spawn.y);
     Aeolian.Wind.initStreaks(level.width, level.height, 42);
     particles = [];
+    shutterDiscs = [];
+    flashAlpha = 0;
     stageTime = 0;
     hearts = MAX_HEARTS;
     beaconAwakened = false;
@@ -507,6 +511,61 @@
     // Wind zones
     Aeolian.Wind.drawZones(ctx, level.windZones, worldTime);
 
+    // Stroboscope mechanisms (visible range ring + shutter disc flash)
+    if (level.stroboscopes) {
+      for (let i = 0; i < level.stroboscopes.length; i++) {
+        const s = level.stroboscopes[i];
+        const ready = s.cooldown <= 0;
+        ctx.save();
+        ctx.translate(s.x, s.y);
+
+        // Visible activation range ring
+        ctx.strokeStyle = ready
+          ? "rgba(94, 214, 196, 0.34)"
+          : "rgba(212, 163, 83, 0.22)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([8, 8]);
+        ctx.beginPath();
+        ctx.arc(0, 0, s.range, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Stroboscope housing
+        ctx.fillStyle = "#343e46";
+        ctx.fillRect(-6, -12, 12, 24);
+        ctx.fillStyle = "#d4a353";
+        ctx.beginPath();
+        ctx.arc(0, 0, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#241c14";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Lens eye (glows bright cyan-white when ready, dim amber on cooldown)
+        ctx.fillStyle = ready ? "#b8fff5" : "#6b5a44";
+        ctx.beginPath();
+        ctx.arc(0, 0, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // Flying shutter discs
+    for (let i = 0; i < shutterDiscs.length; i++) {
+      const d = shutterDiscs[i];
+      ctx.save();
+      ctx.translate(d.x, d.y);
+      ctx.rotate(worldTime * 18);
+      ctx.fillStyle = "#f5ecdc";
+      ctx.strokeStyle = "#4cc9b8";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Rideable interactive gears
     if (level.rideGears) {
       for (let i = 0; i < level.rideGears.length; i++) {
@@ -544,6 +603,14 @@
     drawParticles();
 
     ctx.restore();
+
+    // Brief white flash overlay when a stroboscope triggers
+    if (flashAlpha > 0.01) {
+      ctx.save();
+      ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.85, flashAlpha).toFixed(3)})`;
+      ctx.fillRect(0, 0, viewW, viewH);
+      ctx.restore();
+    }
   }
 
   function loop(timestamp) {
@@ -570,14 +637,66 @@
       Aeolian.Gears.updateRideableGears(level.rideGears, dt);
       Aeolian.Wind.update(dt, level.width, level.height);
 
-      // Flash nearest gear on Space or canvas tap
-      if (input.flashPressed && level.rideGears) {
-        const fx = input.flashTap ? input.flashTap.x + cam.x : player.x + player.w * 0.5;
-        const fy = input.flashTap ? input.flashTap.y + cam.y : player.y + player.h * 0.5;
-        const hitGear = Aeolian.Gears.flashNearest(level.rideGears, fx, fy, 180);
-        if (hitGear) {
+      // Update stroboscope cooldowns
+      if (level.stroboscopes) {
+        for (let i = 0; i < level.stroboscopes.length; i++) {
+          const s = level.stroboscopes[i];
+          if (s.cooldown > 0) s.cooldown = Math.max(0, s.cooldown - dt);
+        }
+      }
+
+      // Decay white flash overlay
+      if (flashAlpha > 0) {
+        flashAlpha = Math.max(0, flashAlpha - dt * 2.8);
+      }
+
+      // Fire shutter disc to nearest ready stroboscope on Space or canvas tap
+      if (input.flashPressed && level.stroboscopes) {
+        const refX = input.flashTap ? input.flashTap.x + cam.x : player.x + player.w * 0.5;
+        const refY = input.flashTap ? input.flashTap.y + cam.y : player.y + player.h * 0.5;
+        let best = null;
+        let bestDist = Infinity;
+        for (let i = 0; i < level.stroboscopes.length; i++) {
+          const s = level.stroboscopes[i];
+          if (s.cooldown > 0) continue;
+          const d = Math.hypot(refX - s.x, refY - s.y);
+          if (d <= s.range && d < bestDist) {
+            bestDist = d;
+            best = s;
+          }
+        }
+        if (best) {
+          shutterDiscs.push({
+            x: player.x + player.w * 0.5,
+            y: player.y + player.h * 0.5,
+            target: best,
+            speed: 780
+          });
+          best.cooldown = best.cooldownDuration || 2.2;
+        }
+      }
+
+      // Update flying shutter discs
+      for (let i = shutterDiscs.length - 1; i >= 0; i--) {
+        const d = shutterDiscs[i];
+        const dx = d.target.x - d.x;
+        const dy = d.target.y - d.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist <= d.speed * dt + 8) {
+          // Impact: white flash + freeze linked gear for 3 seconds
+          flashAlpha = 0.72;
+          const gear = level.rideGears && level.rideGears[d.target.gearIndex];
+          if (gear) {
+            gear.freezeTimer = 3.0;
+            gear.frozen = true;
+            spawnParticles(gear.x, gear.y, 18, "#5ef09b", 170, 1.0);
+          }
+          spawnParticles(d.target.x, d.target.y, 14, "#ffffff", 150, 1.0);
           Aeolian.Audio.playCheckpoint();
-          spawnParticles(hitGear.x, hitGear.y, 16, "#5ef09b", 150, 1.0);
+          shutterDiscs.splice(i, 1);
+        } else {
+          d.x += (dx / dist) * d.speed * dt;
+          d.y += (dy / dist) * d.speed * dt;
         }
       }
       Aeolian.Player.update(player, input, level.platforms, level.windZones, dt, {
