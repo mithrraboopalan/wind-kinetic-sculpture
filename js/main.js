@@ -22,6 +22,7 @@
 
   const completeEyebrow = document.getElementById("complete-eyebrow");
   const completeTitle = document.getElementById("complete-title");
+  const completeMessage = document.getElementById("complete-message");
   const completeChimes = document.getElementById("complete-chimes");
   const completeTime = document.getElementById("complete-time");
 
@@ -248,11 +249,19 @@
     const collected = level.chimes.filter((c) => c.collected).length;
     const isLast = currentLevelIndex === Aeolian.Levels.count() - 1;
 
-    completeEyebrow.textContent = isLast ? "EXPEDITION COMPLETE" : "SCULPTURE AWAKENED";
-    completeTitle.textContent = isLast ? "Master of the Winds!" : level.name;
+    completeEyebrow.textContent = isLast ? "Sanctuary Beacon Lit" : "SCULPTURE AWAKENED";
+    completeTitle.textContent = isLast ? "Summit Reached" : level.name;
+    if (isLast) {
+      completeMessage.textContent =
+        "You harmonized the grand wind spire and awakened the sanctuary rotor.";
+      completeMessage.classList.remove("hidden");
+    } else {
+      completeMessage.textContent = "";
+      completeMessage.classList.add("hidden");
+    }
     completeChimes.textContent = `${collected} / ${level.chimes.length}`;
     completeTime.textContent = formatTime(stageTime);
-    btnNext.textContent = isLast ? "Play Again" : "Next Stage";
+    btnNext.textContent = isLast ? "Traverse Again" : "Next Stage";
 
     state = "complete";
     setOverlays();
