@@ -52,6 +52,9 @@
   let flashAlpha = 0;
   let flashCount = 0;
   let shutterDiscs = [];
+  let gustCooldown = 0;
+  let gustBoostTimer = 0;
+  let gustRipples = [];
   let beaconAwakened = false;
   let lastTimestamp = 0;
 
@@ -121,6 +124,9 @@
     Aeolian.Wind.initStreaks(level.width, level.height, 42);
     particles = [];
     shutterDiscs = [];
+    gustRipples = [];
+    gustCooldown = 0;
+    gustBoostTimer = 0;
     flashAlpha = 0;
     flashCount = 0;
     stageTime = 0;
@@ -698,6 +704,19 @@
     // Player
     Aeolian.Player.draw(ctx, player, worldTime);
 
+    // Expanding Gust Pulse ripple rings
+    for (let i = 0; i < gustRipples.length; i++) {
+      const r = gustRipples[i];
+      const alpha = Math.max(0, 1 - r.radius / r.maxRadius);
+      ctx.save();
+      ctx.strokeStyle = `rgba(94, 232, 214, ${(alpha * 0.85).toFixed(3)})`;
+      ctx.lineWidth = 4 * alpha + 1.5;
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Particles
     drawParticles();
 
@@ -733,6 +752,32 @@
     if (state === "playing") {
       stageTime += dt;
 
+      // Update Gust Pulse cooldown & active boost
+      if (gustCooldown > 0) gustCooldown = Math.max(0, gustCooldown - dt);
+      if (gustBoostTimer > 0) gustBoostTimer = Math.max(0, gustBoostTimer - dt);
+
+      // Trigger Gust Pulse on E or Shift
+      if (input.gustPressed && gustCooldown <= 0) {
+        gustCooldown = 5.0;
+        gustBoostTimer = 3.5;
+        gustRipples.push({
+          x: player.x + player.w * 0.5,
+          y: player.y + player.h * 0.5,
+          radius: 16,
+          maxRadius: 230
+        });
+        Aeolian.Audio.playCheckpoint();
+        spawnParticles(player.x + player.w * 0.5, player.y + player.h * 0.5, 16, "#5ef0db", 180, 1.0);
+      }
+
+      // Update expanding Gust Pulse ripples
+      for (let i = gustRipples.length - 1; i >= 0; i--) {
+        gustRipples[i].radius += 420 * dt;
+        if (gustRipples[i].radius >= gustRipples[i].maxRadius) {
+          gustRipples.splice(i, 1);
+        }
+      }
+
       // Dynamic wind cycle around 14 kt with periodic warned gust lulls
       const cycle = stageTime % 18;
       if (cycle < 10) {
@@ -753,6 +798,12 @@
         const t = cycle - 17;
         windKnots = 4 + t * 10;
         windFactor = 0.14 + t * 0.86;
+      }
+
+      // Active Gust Pulse boosts wind speed & spins up machinery even during lulls
+      if (gustBoostTimer > 0) {
+        windKnots += 8;
+        windFactor = Math.max(windFactor, 1.45);
       }
 
       Aeolian.Gears.updateMovingPlatforms(level.platforms, worldTime);
