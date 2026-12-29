@@ -279,46 +279,92 @@ Aeolian.Player = (function () {
       ctx.restore();
     }
 
-    // Legs
-    const stride = player.onGround ? Math.sin(player.runPhase) * 6 : 4;
-    ctx.fillStyle = "#2b3036";
-    ctx.fillRect(-8 + stride * 0.5, -12, 6, 12);
-    ctx.fillRect(2 - stride * 0.5, -12, 6, 12);
-
-    // Explorer coat body
-    ctx.fillStyle = "#c86d42";
+    // Spinning brass wind-up key on the automaton's back
+    ctx.save();
+    ctx.translate(-player.facing * 11, -24);
+    const keySpin = Math.sin(time * (4.5 + Math.min(8, Math.abs(player.vx) * 0.03)));
+    ctx.strokeStyle = "#f2cf84";
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.roundRect(-11, -30, 22, 20, 5);
-    ctx.fill();
-    ctx.strokeStyle = "#3a2216";
-    ctx.lineWidth = 1.6;
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-player.facing * 8, 0);
     ctx.stroke();
 
-    // Brass belt buckle
-    ctx.fillStyle = "#f2cf84";
-    ctx.fillRect(-11, -17, 22, 3);
-    ctx.fillRect(-3, -18, 6, 5);
-
-    // Head
-    ctx.fillStyle = "#f0d4b6";
+    ctx.translate(-player.facing * 9, 0);
+    ctx.scale(1, 0.35 + Math.abs(keySpin) * 0.65);
+    ctx.fillStyle = "#e6c37b";
+    ctx.strokeStyle = "#6e4c1d";
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.arc(0, -36, 10, 0, Math.PI * 2);
+    ctx.ellipse(0, -5, 4.5, 4, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 5, 4.5, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // Articulated iron automaton feet
+    const stride = player.onGround ? Math.sin(player.runPhase) * 6 : 4;
+    ctx.fillStyle = "#2b3036";
+    ctx.fillRect(-8 + stride * 0.5, -11, 7, 11);
+    ctx.fillRect(1 - stride * 0.5, -11, 7, 11);
+    ctx.fillStyle = "#b98942";
+    ctx.fillRect(-9 + stride * 0.5, -3, 9, 3);
+    ctx.fillRect(0 - stride * 0.5, -3, 9, 3);
+
+    // Copper & brass automaton torso
+    const bodyGrad = ctx.createLinearGradient(-11, -30, 11, -10);
+    bodyGrad.addColorStop(0, "#d98c57");
+    bodyGrad.addColorStop(1, "#8c4a27");
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath();
+    ctx.roundRect(-11, -29, 22, 19, 5);
+    ctx.fill();
+    ctx.strokeStyle = "#2e1c12";
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    // Brass chest plate & glowing teal wind gauge core
+    ctx.fillStyle = "#e6c37b";
+    ctx.fillRect(-7, -25, 14, 11);
+    ctx.fillStyle = "#283036";
+    ctx.fillRect(-5, -23, 10, 7);
+    ctx.fillStyle = player.sailing ? "#76f7e5" : "#4cc9b8";
+    ctx.fillRect(-3, -21, 6, 3);
+
+    // Riveted brass automaton head dome
+    ctx.fillStyle = "#d4a353";
+    ctx.beginPath();
+    ctx.roundRect(-10, -44, 20, 16, 7);
+    ctx.fill();
+    ctx.strokeStyle = "#3b2810";
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    // Top tiny antenna spire
+    ctx.strokeStyle = "#f2cf84";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, -44);
+    ctx.lineTo(0, -50);
+    ctx.stroke();
+    ctx.fillStyle = "#5ec4b6";
+    ctx.beginPath();
+    ctx.arc(0, -51, 2.5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Aviator cap & brass goggles
-    ctx.fillStyle = "#5c4030";
+    // Glowing teal optical lens / visor
+    const eyeX = player.facing * 3.5;
+    ctx.fillStyle = "#222930";
     ctx.beginPath();
-    ctx.arc(0, -38, 10.5, Math.PI, Math.PI * 2);
+    ctx.arc(eyeX, -36, 4.8, 0, Math.PI * 2);
     ctx.fill();
-
-    const eyeX = player.facing * 4;
-    ctx.fillStyle = "#f2cf84";
+    ctx.fillStyle = "#6ef0df";
     ctx.beginPath();
-    ctx.arc(eyeX, -37, 4.2, 0, Math.PI * 2);
+    ctx.arc(eyeX, -36, 3, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = "#76e4d5";
+    ctx.fillStyle = "#e8fffc";
     ctx.beginPath();
-    ctx.arc(eyeX, -37, 2.6, 0, Math.PI * 2);
+    ctx.arc(eyeX + 1, -37.2, 1.1, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();

@@ -264,8 +264,11 @@
   }
 
   function updateCamera(dt) {
-    const targetX = player.x + player.w * 0.5 - viewW * 0.42;
-    const targetY = player.y + player.h * 0.5 - viewH * 0.56;
+    // Follow both sideways and upward with subtle directional look-ahead
+    const lookAheadX = player.facing * 68 + player.vx * 0.14;
+    const lookAheadY = player.vy < -60 ? -55 : Math.min(24, player.vy * 0.05);
+    const targetX = player.x + player.w * 0.5 + lookAheadX - viewW * 0.45;
+    const targetY = player.y + player.h * 0.5 + lookAheadY - viewH * 0.56;
     const maxCamX = Math.max(0, level.width - viewW);
     const maxCamY = Math.max(0, level.height - viewH);
 
@@ -273,7 +276,7 @@
     const clampedY = Math.max(0, Math.min(maxCamY, targetY));
 
     cam.x += (clampedX - cam.x) * Math.min(1, dt * 6.5);
-    cam.y += (clampedY - cam.y) * Math.min(1, dt * 5.2);
+    cam.y += (clampedY - cam.y) * Math.min(1, dt * 6.0);
   }
 
   function drawSkyAndParallax() {
