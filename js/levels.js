@@ -63,6 +63,10 @@ Aeolian.Levels = (function () {
       checkpoints: [
         { x: 1240, y: 360 }
       ],
+      passengers: [
+        { x: 260, y: 600, state: "waiting" }
+      ],
+      station: { x: 2070, y: 310 },
       beacon: { x: 2230, y: 310 },
       bgGears: [
         { x: 310, y: 480, radius: 74, teeth: 14, speed: 0.25, color: "#9e773c", alpha: 0.35 },
@@ -130,12 +134,15 @@ Aeolian.Levels = (function () {
         { x: 1365, y: 495 },
         { x: 1520, y: 280 },
         { x: 1720, y: 320 },
-        { x: 1960, y: 360 },
         { x: 2200, y: 235 }
       ],
       checkpoints: [
         { x: 1365, y: 560 }
       ],
+      passengers: [
+        { x: 200, y: 620, state: "waiting" }
+      ],
+      station: { x: 2430, y: 300 },
       beacon: { x: 2550, y: 300 },
       bgGears: [
         { x: 520, y: 430, radius: 102, teeth: 18, speed: 0.3, color: "#b96e43", alpha: 0.3 },
@@ -205,14 +212,16 @@ Aeolian.Levels = (function () {
         { x: 1310, y: 470 },
         { x: 1015, y: 365 },
         { x: 700, y: 265 },
-        { x: 1000, y: 170 },
-        { x: 1360, y: 175 },
-        { x: 1680, y: 150 }
+        { x: 1360, y: 175 }
       ],
       checkpoints: [
         { x: 1210, y: 560 },
         { x: 710, y: 330 }
       ],
+      passengers: [
+        { x: 250, y: 940, state: "waiting" }
+      ],
+      station: { x: 1680, y: 210 },
       beacon: { x: 1840, y: 210 },
       bgGears: [
         { x: 640, y: 640, radius: 130, teeth: 20, speed: 0.22, color: "#4ca397", alpha: 0.26 },
@@ -252,6 +261,8 @@ Aeolian.Levels = (function () {
       hazards: raw.hazards.map((h) => ({ ...h })),
       chimes: raw.chimes.map((c) => ({ ...c, collected: false })),
       checkpoints: raw.checkpoints.map((cp) => ({ ...cp, active: false })),
+      passengers: (raw.passengers || []).map((p) => ({ ...p, state: "waiting" })),
+      station: raw.station ? { ...raw.station } : null,
       beacon: { ...raw.beacon },
       bgGears: raw.bgGears.map((g) => ({ ...g })),
       rideGears: (raw.rideGears || []).map((g) => ({ ...g })),

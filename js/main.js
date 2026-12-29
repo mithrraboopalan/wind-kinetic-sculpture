@@ -289,8 +289,34 @@
       return;
     }
 
-    // Beacon goal
+    // Small passengers (pick up when nearby, deliver at marked station)
+    if (level.passengers) {
+      for (let i = 0; i < level.passengers.length; i++) {
+        const p = level.passengers[i];
+        if (p.state === "waiting" && Math.hypot(px - p.x, py - (p.y - 12)) < 36) {
+          p.state = "riding";
+          Aeolian.Audio.playCheckpoint();
+          spawnParticles(p.x, p.y - 12, 10, "#f2cf84", 110, 1.0);
+        } else if (
+          p.state === "riding" &&
+          level.station &&
+          Math.hypot(px - level.station.x, py - (level.station.y - 20)) < 54
+        ) {
+          p.state = "delivered";
+          p.x = level.station.x;
+          p.y = level.station.y;
+          Aeolian.Audio.playCheckpoint();
+          spawnParticles(level.station.x, level.station.y - 22, 14, "#5ef09b", 130, 1.1);
+        }
+      }
+    }
+
+    // Beacon goal (only completes when ALL orbs collected AND ALL passengers delivered)
+    const allOrbs = level.chimes.every((c) => c.collected);
+    const allDelivered = !level.passengers || level.passengers.every((p) => p.state === "delivered");
     if (
+      allOrbs &&
+      allDelivered &&
       Math.hypot(px - level.beacon.x, py - (level.beacon.y - 52)) < 52
     ) {
       completeStage();
@@ -691,6 +717,50 @@
     // Checkpoints
     for (let i = 0; i < level.checkpoints.length; i++) {
       Aeolian.Gears.drawCheckpoint(ctx, level.checkpoints[i], worldTime);
+    }
+
+    // Marked passenger drop-off station
+    if (level.station) {
+      const sx = level.station.x;
+      const sy = level.station.y;
+      ctx.save();
+      ctx.fillStyle = "rgba(88, 214, 132, 0.16)";
+      ctx.fillRect(sx - 28, sy - 44, 56, 44);
+      ctx.strokeStyle = "#5ef09b";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(sx - 28, sy - 44, 56, 44);
+      ctx.fillStyle = "#5ef09b";
+      ctx.font = "700 9px 'Segoe UI', system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("DROP", sx, sy - 49);
+      ctx.restore();
+    }
+
+    // Small passengers (waiting, riding with player, or delivered at station)
+    if (level.passengers) {
+      for (let i = 0; i < level.passengers.length; i++) {
+        const p = level.passengers[i];
+        let drawX = p.x;
+        let drawY = p.y;
+        if (p.state === "riding") {
+          drawX = player.x + player.w * 0.5 - player.facing * (14 + i * 12);
+          drawY = player.y - 8 + Math.sin(worldTime * 6 + i) * 3;
+        } else if (p.state === "delivered") {
+          drawX = level.station ? level.station.x + (i % 2 === 0 ? -8 : 8) : p.x;
+          drawY = level.station ? level.station.y : p.y;
+        }
+        ctx.save();
+        ctx.translate(drawX, drawY);
+        ctx.fillStyle = p.state === "delivered" ? "#5ef09b" : "#f2cf84";
+        ctx.beginPath();
+        ctx.roundRect(-6, -16, 12, 12, 4);
+        ctx.fill();
+        ctx.fillStyle = "#f5ecdc";
+        ctx.beginPath();
+        ctx.arc(0, -21, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
     }
 
     // Goal beacon sculpture
