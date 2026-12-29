@@ -44,6 +44,9 @@
   let particles = [];
   let stageTime = 0;
   let worldTime = 0;
+  let windKnots = 14;
+  let windFactor = 1.0;
+  let windState = "normal"; // "normal" | "warning" | "lull"
   let hearts = 3;
   const MAX_HEARTS = 3;
   let flashAlpha = 0;
@@ -130,12 +133,20 @@
 
   function updateHud() {
     const collected = level.chimes.filter((c) => c.collected).length;
-    const baseKnots = 14 + Math.round(Math.sin(worldTime * 0.7) * 2);
-    const windBonus = Math.round((player.lastWindStrength || 0) * 18);
-    const sailBonus = player.sailing ? 4 : 0;
-    const knots = Math.max(8, baseKnots + windBonus + sailBonus);
+    const windBonus = Math.round((player.lastWindStrength || 0) * 10);
+    const sailBonus = player.sailing ? 2 : 0;
+    const shownKnots = Math.max(2, Math.round(windKnots + windBonus + sailBonus));
 
-    hudWind.textContent = `${knots}kt`;
+    if (windState === "warning") {
+      hudWind.textContent = `${shownKnots}kt ⚠ LULL`;
+      hudWind.style.color = "#f2cf84";
+    } else if (windState === "lull") {
+      hudWind.textContent = `${shownKnots}kt (STALL)`;
+      hudWind.style.color = "#e88b61";
+    } else {
+      hudWind.textContent = `${shownKnots}kt`;
+      hudWind.style.color = "";
+    }
     hudOrbs.textContent = `${collected}/${level.chimes.length}`;
     hudSector.textContent = level.name;
     const full = "♥".repeat(Math.max(0, hearts));
@@ -640,7 +651,7 @@
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
         const spacing = 24;
-        const shift = ((worldTime * c.speed * 0.65 * c.dir) % spacing + spacing) % spacing;
+        const shift = ((worldTime * c.speed * 0.65 * windFactor * c.dir) % spacing + spacing) % spacing;
         for (let ax = c.x - spacing + shift; ax < c.x + c.w + spacing; ax += spacing) {
           const midY = c.y + c.h * 0.5;
           ctx.beginPath();
@@ -721,9 +732,32 @@
 
     if (state === "playing") {
       stageTime += dt;
+
+      // Dynamic wind cycle around 14 kt with periodic warned gust lulls
+      const cycle = stageTime % 18;
+      if (cycle < 10) {
+        windState = "normal";
+        windKnots = 14 + Math.sin(stageTime * 0.9) * 2.5 + Math.cos(stageTime * 0.4) * 1.2;
+        windFactor = 1.0;
+      } else if (cycle < 13) {
+        windState = "warning";
+        const t = (cycle - 10) / 3;
+        windKnots = 14 - t * 6 + Math.sin(stageTime * 2.0) * 0.8;
+        windFactor = 1.0 - t * 0.45;
+      } else if (cycle < 17) {
+        windState = "lull";
+        windKnots = 3.5 + Math.sin(stageTime * 1.1) * 1.0;
+        windFactor = 0.14;
+      } else {
+        windState = "normal";
+        const t = cycle - 17;
+        windKnots = 4 + t * 10;
+        windFactor = 0.14 + t * 0.86;
+      }
+
       Aeolian.Gears.updateMovingPlatforms(level.platforms, worldTime);
-      Aeolian.Gears.updateRideableGears(level.rideGears, dt);
-      Aeolian.Wind.update(dt, level.width, level.height);
+      Aeolian.Gears.updateRideableGears(level.rideGears, dt * windFactor);
+      Aeolian.Wind.update(dt * Math.max(0.2, windFactor), level.width, level.height);
 
       // Update stroboscope cooldowns
       if (level.stroboscopes) {
@@ -820,7 +854,7 @@
             player.x < c.x + c.w &&
             Math.abs(feetY - c.y) <= 8
           ) {
-            player.x += c.dir * c.speed * dt;
+            player.x += c.dir * c.speed * windFactor * dt;
           }
         }
       }
