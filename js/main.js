@@ -260,8 +260,9 @@
       for (let i = 0; i < level.rideGears.length; i++) {
         const res = Aeolian.Gears.resolvePlayerGear(level.rideGears[i], player);
         if (res === "knockback") {
-          Aeolian.Audio.playHazard();
           spawnParticles(px, py, 12, "#e88b61", 160, 1.1);
+          loseHeart();
+          return;
         }
       }
     }
@@ -815,7 +816,10 @@
     if (input.pausePressed && (state === "playing" || state === "paused")) {
       togglePause();
     }
-    if (input.restartPressed && (state === "playing" || state === "paused" || state === "complete")) {
+    if (input.resetPressed && state === "playing") {
+      Aeolian.Player.respawn(player);
+      updateHud();
+    } else if (input.restartPressed && (state === "paused" || state === "complete")) {
       restartStage();
     }
 
