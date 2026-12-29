@@ -1,0 +1,508 @@
+(function () {
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+
+  // UI elements
+  const hud = document.getElementById("hud");
+  const hudLevel = document.getElementById("hud-level");
+  const hudChimes = document.getElementById("hud-chimes");
+  const hudWind = document.getElementById("hud-wind");
+  const hudTime = document.getElementById("hud-time");
+  const touchControls = document.getElementById("touch-controls");
+
+  const overlayTitle = document.getElementById("overlay-title");
+  const overlayPause = document.getElementById("overlay-pause");
+  const overlayComplete = document.getElementById("overlay-complete");
+
+  const completeEyebrow = document.getElementById("complete-eyebrow");
+  const completeTitle = document.getElementById("complete-title");
+  const completeChimes = document.getElementById("complete-chimes");
+  const completeTime = document.getElementById("complete-time");
+
+  const btnStart = document.getElementById("btn-start");
+  const btnMute = document.getElementById("btn-mute");
+  const btnRestart = document.getElementById("btn-restart");
+  const btnPause = document.getElementById("btn-pause");
+  const btnResume = document.getElementById("btn-resume");
+  const btnPauseRestart = document.getElementById("btn-pause-restart");
+  const btnPauseMenu = document.getElementById("btn-pause-menu");
+  const btnNext = document.getElementById("btn-next");
+  const btnReplay = document.getElementById("btn-replay");
+
+  // Responsive viewport state
+  let viewW = 1280;
+  let viewH = 720;
+  let dpr = 1;
+
+  // Game state
+  let state = "title"; // "title" | "playing" | "paused" | "complete"
+  let currentLevelIndex = 0;
+  let level = Aeolian.Levels.load(0);
+  let player = Aeolian.Player.create(level.spawn.x, level.spawn.y);
+  let cam = { x: 0, y: 0 };
+  let particles = [];
+  let stageTime = 0;
+  let worldTime = 0;
+  let beaconAwakened = false;
+  let lastTimestamp = 0;
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.parentElement.getBoundingClientRect();
+    viewW = Math.max(320, rect.width);
+    viewH = Math.max(240, rect.height);
+    canvas.width = Math.round(viewW * dpr);
+    canvas.height = Math.round(viewH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function formatTime(sec) {
+    const whole = Math.max(0, Math.floor(sec));
+    const m = Math.floor(whole / 60);
+    const s = whole % 60;
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  }
+
+  function spawnParticles(x, y, count, color, speed, spreadY) {
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        x,
+        y,
+        vx: (Math.random() - 0.5) * speed * 2,
+        vy: -Math.random() * speed * (spreadY || 1),
+        size: 2.5 + Math.random() * 4,
+        life: 0.35 + Math.random() * 0.35,
+        maxLife: 0.7,
+        color
+      });
+    }
+  }
+
+  function updateParticles(dt) {
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 120 * dt;
+    }
+  }
+
+  function drawParticles() {
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      const alpha = Math.max(0, p.life / p.maxLife);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size * alpha, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function loadStage(index) {
+    currentLevelIndex = index % Aeolian.Levels.count();
+    level = Aeolian.Levels.load(currentLevelIndex);
+    player = Aeolian.Player.create(level.spawn.x, level.spawn.y);
+    Aeolian.Wind.initStreaks(level.width, level.height, 42);
+    particles = [];
+    stageTime = 0;
+    beaconAwakened = false;
+    cam.x = Math.max(0, player.x - viewW * 0.35);
+    cam.y = Math.max(0, player.y - viewH * 0.55);
+    updateHud();
+  }
+
+  function updateHud() {
+    const collected = level.chimes.filter((c) => c.collected).length;
+    hudLevel.textContent = level.name;
+    hudChimes.textContent = `${collected} / ${level.chimes.length}`;
+    hudWind.textContent = player.lastWindLabel || "Calm";
+    hudTime.textContent = formatTime(stageTime);
+  }
+
+  function setOverlays() {
+    overlayTitle.classList.toggle("hidden", state !== "title");
+    overlayPause.classList.toggle("hidden", state !== "paused");
+    overlayComplete.classList.toggle("hidden", state !== "complete");
+    hud.classList.toggle("hidden", state === "title");
+    touchControls.classList.toggle("hidden", state !== "playing");
+  }
+
+  function startGame() {
+    Aeolian.Audio.unlock();
+    loadStage(0);
+    state = "playing";
+    setOverlays();
+  }
+
+  function togglePause() {
+    if (state === "playing") {
+      state = "paused";
+      setOverlays();
+    } else if (state === "paused") {
+      state = "playing";
+      setOverlays();
+    }
+  }
+
+  function restartStage() {
+    Aeolian.Audio.unlock();
+    loadStage(currentLevelIndex);
+    state = "playing";
+    setOverlays();
+  }
+
+  function toggleMute() {
+    const muted = Aeolian.Audio.toggleMute();
+    btnMute.textContent = muted ? "🔇" : "🔊";
+  }
+
+  function completeStage() {
+    if (beaconAwakened) return;
+    beaconAwakened = true;
+    Aeolian.Audio.playBeacon();
+    spawnParticles(level.beacon.x, level.beacon.y - 92, 28, "#f2cf84", 220, 1.3);
+    spawnParticles(level.beacon.x, level.beacon.y - 92, 18, "#76e4d5", 190, 1.4);
+
+    const collected = level.chimes.filter((c) => c.collected).length;
+    const isLast = currentLevelIndex === Aeolian.Levels.count() - 1;
+
+    completeEyebrow.textContent = isLast ? "EXPEDITION COMPLETE" : "SCULPTURE AWAKENED";
+    completeTitle.textContent = isLast ? "Master of the Winds!" : level.name;
+    completeChimes.textContent = `${collected} / ${level.chimes.length}`;
+    completeTime.textContent = formatTime(stageTime);
+    btnNext.textContent = isLast ? "Play Again" : "Next Stage";
+
+    state = "complete";
+    setOverlays();
+  }
+
+  function checkWorldInteractions() {
+    // Chimes
+    const px = player.x + player.w * 0.5;
+    const py = player.y + player.h * 0.5;
+    for (let i = 0; i < level.chimes.length; i++) {
+      const c = level.chimes[i];
+      if (c.collected) continue;
+      if (Math.hypot(px - c.x, py - c.y) < 28) {
+        c.collected = true;
+        Aeolian.Audio.playChime();
+        spawnParticles(c.x, c.y, 12, "#f2cf84", 120, 1.2);
+      }
+    }
+
+    // Checkpoints
+    for (let i = 0; i < level.checkpoints.length; i++) {
+      const cp = level.checkpoints[i];
+      if (cp.active) continue;
+      if (Math.abs(px - cp.x) < 28 && Math.abs(player.y + player.h - cp.y) < 60) {
+        cp.active = true;
+        player.spawnX = cp.x - player.w * 0.5;
+        player.spawnY = cp.y;
+        Aeolian.Audio.playCheckpoint();
+        spawnParticles(cp.x, cp.y - 52, 14, "#5ec4b6", 130, 1.2);
+      }
+    }
+
+    // Hazards (steam grates)
+    if (player.invulnTimer <= 0) {
+      for (let i = 0; i < level.hazards.length; i++) {
+        const h = level.hazards[i];
+        if (
+          player.x < h.x + h.w &&
+          player.x + player.w > h.x &&
+          player.y < h.y + h.h &&
+          player.y + player.h > h.y
+        ) {
+          Aeolian.Audio.playHazard();
+          spawnParticles(px, py, 14, "#e88b61", 150, 1.1);
+          Aeolian.Player.respawn(player);
+          return;
+        }
+      }
+    }
+
+    // Fell into canyon
+    if (player.y > level.height + 140) {
+      Aeolian.Audio.playHazard();
+      Aeolian.Player.respawn(player);
+      return;
+    }
+
+    // Beacon goal
+    if (
+      Math.hypot(px - level.beacon.x, py - (level.beacon.y - 52)) < 52
+    ) {
+      completeStage();
+    }
+  }
+
+  function updateCamera(dt) {
+    const targetX = player.x + player.w * 0.5 - viewW * 0.42;
+    const targetY = player.y + player.h * 0.5 - viewH * 0.56;
+    const maxCamX = Math.max(0, level.width - viewW);
+    const maxCamY = Math.max(0, level.height - viewH);
+
+    const clampedX = Math.max(0, Math.min(maxCamX, targetX));
+    const clampedY = Math.max(0, Math.min(maxCamY, targetY));
+
+    cam.x += (clampedX - cam.x) * Math.min(1, dt * 6.5);
+    cam.y += (clampedY - cam.y) * Math.min(1, dt * 5.2);
+  }
+
+  function drawSkyAndParallax() {
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, viewH);
+    skyGrad.addColorStop(0, level.skyTop);
+    skyGrad.addColorStop(0.58, level.skyMid);
+    skyGrad.addColorStop(1, level.skyBottom);
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, viewW, viewH);
+
+    // Warm sun disc
+    const sunX = viewW * 0.78 - cam.x * 0.03;
+    const sunY = viewH * 0.24 - cam.y * 0.02;
+    const sunGlow = ctx.createRadialGradient(sunX, sunY, 12, sunX, sunY, 160);
+    sunGlow.addColorStop(0, "rgba(255, 240, 200, 0.85)");
+    sunGlow.addColorStop(0.35, "rgba(248, 212, 145, 0.28)");
+    sunGlow.addColorStop(1, "rgba(248, 212, 145, 0)");
+    ctx.fillStyle = sunGlow;
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 160, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Distant canyon ridges (parallax)
+    ctx.fillStyle = "rgba(32, 42, 48, 0.24)";
+    ctx.beginPath();
+    ctx.moveTo(0, viewH);
+    for (let x = -40; x <= viewW + 80; x += 80) {
+      const worldX = x + cam.x * 0.14;
+      const ridgeY = viewH * 0.68 + Math.sin(worldX * 0.004) * 48 + Math.cos(worldX * 0.009) * 26;
+      ctx.lineTo(x, ridgeY);
+    }
+    ctx.lineTo(viewW, viewH);
+    ctx.closePath();
+    ctx.fill();
+
+    // Distant rotating wind-tower silhouettes
+    for (let i = 0; i < 4; i++) {
+      const tx = ((i * 380 - cam.x * 0.2) % (viewW + 460)) - 120;
+      const drawX = tx < -140 ? tx + viewW + 460 : tx;
+      const ty = viewH * 0.72 + (i % 2) * 32;
+      ctx.fillStyle = "rgba(28, 36, 42, 0.3)";
+      ctx.fillRect(drawX - 8, ty - 110, 16, 220);
+
+      ctx.save();
+      ctx.translate(drawX, ty - 104);
+      ctx.rotate(worldTime * (0.35 + i * 0.08) * (i % 2 === 0 ? 1 : -1));
+      ctx.strokeStyle = "rgba(28, 36, 42, 0.34)";
+      ctx.lineWidth = 4;
+      for (let b = 0; b < 4; b++) {
+        ctx.rotate(Math.PI / 2);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, -48);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawPlatform(p) {
+    ctx.save();
+    if (p.style === "stone") {
+      ctx.fillStyle = "#464d52";
+      ctx.fillRect(p.x, p.y, p.w, p.h);
+      // Warm sandstone top ledge
+      ctx.fillStyle = "#c9ab7a";
+      ctx.fillRect(p.x, p.y, p.w, 12);
+      ctx.fillStyle = "#8c724c";
+      ctx.fillRect(p.x, p.y + 12, p.w, 4);
+      ctx.strokeStyle = "rgba(24, 20, 16, 0.45)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(p.x, p.y, p.w, p.h);
+    } else if (p.style === "brass") {
+      const grad = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
+      grad.addColorStop(0, "#e3bc71");
+      grad.addColorStop(0.5, "#b38038");
+      grad.addColorStop(1, "#6d4b1e");
+      ctx.fillStyle = grad;
+      ctx.fillRect(p.x, p.y, p.w, p.h);
+      ctx.strokeStyle = "#3b2810";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(p.x, p.y, p.w, p.h);
+      // Rivets
+      ctx.fillStyle = "#f7dfab";
+      for (let rx = p.x + 12; rx < p.x + p.w - 8; rx += 26) {
+        ctx.beginPath();
+        ctx.arc(rx, p.y + 10, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      // Moving kinetic platform
+      ctx.fillStyle = "#3d6b66";
+      ctx.fillRect(p.x, p.y, p.w, p.h);
+      ctx.fillStyle = "#5ec4b6";
+      ctx.fillRect(p.x, p.y, p.w, 8);
+      ctx.strokeStyle = "#f2cf84";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(p.x, p.y, p.w, p.h);
+    }
+    ctx.restore();
+  }
+
+  function drawHazard(h) {
+    ctx.save();
+    ctx.fillStyle = "#3d2219";
+    ctx.fillRect(h.x, h.y + 6, h.w, h.h - 6);
+    const spikes = Math.max(3, Math.floor(h.w / 14));
+    const sw = h.w / spikes;
+    ctx.fillStyle = "#e07146";
+    for (let i = 0; i < spikes; i++) {
+      const sx = h.x + i * sw;
+      ctx.beginPath();
+      ctx.moveTo(sx, h.y + h.h);
+      ctx.lineTo(sx + sw * 0.5, h.y);
+      ctx.lineTo(sx + sw, h.y + h.h);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function render() {
+    drawSkyAndParallax();
+
+    ctx.save();
+    ctx.translate(-Math.round(cam.x), -Math.round(cam.y));
+
+    // Ambient wind streaks across the world
+    Aeolian.Wind.drawAmbientStreaks(ctx);
+
+    // Background rotating kinetic gears
+    for (let i = 0; i < level.bgGears.length; i++) {
+      const g = level.bgGears[i];
+      Aeolian.Gears.drawGear(ctx, g, worldTime * g.speed);
+    }
+
+    // Wind zones
+    Aeolian.Wind.drawZones(ctx, level.windZones, worldTime);
+
+    // Platforms
+    for (let i = 0; i < level.platforms.length; i++) {
+      drawPlatform(level.platforms[i]);
+    }
+
+    // Hazards
+    for (let i = 0; i < level.hazards.length; i++) {
+      drawHazard(level.hazards[i]);
+    }
+
+    // Checkpoints
+    for (let i = 0; i < level.checkpoints.length; i++) {
+      Aeolian.Gears.drawCheckpoint(ctx, level.checkpoints[i], worldTime);
+    }
+
+    // Goal beacon sculpture
+    Aeolian.Gears.drawBeacon(ctx, level.beacon, worldTime, beaconAwakened);
+
+    // Chimes
+    for (let i = 0; i < level.chimes.length; i++) {
+      Aeolian.Gears.drawChime(ctx, level.chimes[i], worldTime);
+    }
+
+    // Player
+    Aeolian.Player.draw(ctx, player, worldTime);
+
+    // Particles
+    drawParticles();
+
+    ctx.restore();
+  }
+
+  function loop(timestamp) {
+    if (!lastTimestamp) lastTimestamp = timestamp;
+    const dt = Math.min(0.05, Math.max(0.001, (timestamp - lastTimestamp) / 1000));
+    lastTimestamp = timestamp;
+    worldTime += dt;
+
+    const input = Aeolian.Input.getState();
+
+    if (input.mutePressed) {
+      toggleMute();
+    }
+    if (input.pausePressed && (state === "playing" || state === "paused")) {
+      togglePause();
+    }
+    if (input.restartPressed && (state === "playing" || state === "paused" || state === "complete")) {
+      restartStage();
+    }
+
+    if (state === "playing") {
+      stageTime += dt;
+      Aeolian.Gears.updateMovingPlatforms(level.platforms, worldTime);
+      Aeolian.Wind.update(dt, level.width, level.height);
+      Aeolian.Player.update(player, input, level.platforms, level.windZones, dt, {
+        onJump: (p) => {
+          Aeolian.Audio.playJump();
+          spawnParticles(p.x + p.w * 0.5, p.y + p.h, 6, "#f5ecdc", 75, 0.5);
+        },
+        onLand: (p, impact) => {
+          Aeolian.Audio.playLand(impact);
+          spawnParticles(p.x + p.w * 0.5, p.y + p.h, 5, "#d4b88c", 65, 0.35);
+        }
+      });
+      checkWorldInteractions();
+      updateParticles(dt);
+      updateCamera(dt);
+      Aeolian.Audio.updateWind(player.lastWindStrength * (player.sailing ? 1 : 0.55));
+      updateHud();
+    } else if (state === "title") {
+      Aeolian.Gears.updateMovingPlatforms(level.platforms, worldTime);
+      Aeolian.Wind.update(dt, level.width, level.height);
+      cam.x = Math.sin(worldTime * 0.12) * 120 + 140;
+      cam.y = Math.max(0, level.height - viewH - 40);
+      Aeolian.Audio.updateWind(0.12);
+    } else {
+      updateParticles(dt);
+      Aeolian.Audio.updateWind(0.05);
+    }
+
+    render();
+    Aeolian.Input.endFrame();
+    requestAnimationFrame(loop);
+  }
+
+  // Event listeners
+  window.addEventListener("resize", resize);
+  btnStart.addEventListener("click", startGame);
+  btnMute.addEventListener("click", toggleMute);
+  btnRestart.addEventListener("click", restartStage);
+  btnPause.addEventListener("click", togglePause);
+  btnResume.addEventListener("click", togglePause);
+  btnPauseRestart.addEventListener("click", restartStage);
+  btnPauseMenu.addEventListener("click", () => {
+    state = "title";
+    setOverlays();
+  });
+  btnNext.addEventListener("click", () => {
+    Aeolian.Audio.unlock();
+    const nextIdx = (currentLevelIndex + 1) % Aeolian.Levels.count();
+    loadStage(nextIdx);
+    state = "playing";
+    setOverlays();
+  });
+  btnReplay.addEventListener("click", restartStage);
+
+  // Boot
+  Aeolian.Input.init();
+  resize();
+  loadStage(0);
+  setOverlays();
+  requestAnimationFrame(loop);
+})();

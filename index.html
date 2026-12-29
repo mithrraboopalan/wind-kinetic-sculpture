@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Aeolian Foundry - Kinetic Wind Sculptures</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="gameCanvas" aria-label="Aeolian Foundry game canvas"></canvas>
+
+    <!-- Top HUD -->
+    <header id="hud" class="hidden" aria-live="polite">
+      <div class="hud-group">
+        <div class="hud-pill">
+          <span class="hud-label">STAGE</span>
+          <span id="hud-level" class="hud-value">1 · Dawn Terrace</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">CHIMES</span>
+          <span id="hud-chimes" class="hud-value">0 / 0</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">WIND</span>
+          <span id="hud-wind" class="hud-value">Calm</span>
+        </div>
+      </div>
+      <div class="hud-group">
+        <div class="hud-pill timer-pill">
+          <span class="hud-label">TIME</span>
+          <span id="hud-time" class="hud-value">00:00</span>
+        </div>
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Sound (M)" aria-label="Toggle Sound">🔊</button>
+        <button id="btn-restart" class="icon-btn" type="button" title="Restart Stage (R)" aria-label="Restart Stage">↺</button>
+        <button id="btn-pause" class="icon-btn" type="button" title="Pause (P)" aria-label="Pause Game">⏸</button>
+      </div>
+    </header>
+
+    <!-- Title Overlay -->
+    <div id="overlay-title" class="overlay">
+      <div class="card">
+        <p class="eyebrow">KINETIC SCULPTURE EXPEDITION</p>
+        <h1 class="title">Aeolian Foundry</h1>
+        <p class="subtitle">
+          Ride rising thermals, sail across crosswinds, and awaken the ancient brass wind-sculptures high above the canyon.
+        </p>
+        <div class="controls-grid">
+          <div class="control-item"><kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd><span>Move</span></div>
+          <div class="control-item"><kbd>W</kbd> / <kbd>↑</kbd> / <kbd>Space</kbd><span>Jump</span></div>
+          <div class="control-item"><kbd>Hold Space</kbd> / <kbd>Shift</kbd><span>Glide Sail</span></div>
+          <div class="control-item"><kbd>R</kbd><span>Restart</span></div>
+        </div>
+        <div class="btn-row">
+          <button id="btn-start" class="primary-btn" type="button">Begin Expedition</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="overlay-pause" class="overlay hidden">
+      <div class="card compact">
+        <p class="eyebrow">EXPEDITION PAUSED</p>
+        <h2 class="heading">Wind Still</h2>
+        <div class="btn-row">
+          <button id="btn-resume" class="primary-btn" type="button">Resume</button>
+          <button id="btn-pause-restart" class="secondary-btn" type="button">Restart Stage</button>
+          <button id="btn-pause-menu" class="secondary-btn" type="button">Title Screen</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Level Complete Overlay -->
+    <div id="overlay-complete" class="overlay hidden">
+      <div class="card compact">
+        <p id="complete-eyebrow" class="eyebrow">SCULPTURE AWAKENED</p>
+        <h2 id="complete-title" class="heading">Stage Complete</h2>
+        <div class="stats-row">
+          <div class="stat-box">
+            <span class="stat-label">CHIMES</span>
+            <span id="complete-chimes" class="stat-value">0 / 0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">TIME</span>
+            <span id="complete-time" class="stat-value">00:00</span>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="btn-next" class="primary-btn" type="button">Next Stage</button>
+          <button id="btn-replay" class="secondary-btn" type="button">Replay</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Touch Controls (shown on coarse pointers / narrow touch viewports) -->
+    <div id="touch-controls" class="hidden" aria-hidden="true">
+      <div class="touch-left">
+        <button id="touch-left" class="touch-btn" type="button" aria-label="Move Left">◀</button>
+        <button id="touch-right" class="touch-btn" type="button" aria-label="Move Right">▶</button>
+      </div>
+      <div class="touch-right">
+        <button id="touch-sail" class="touch-btn sail-btn" type="button" aria-label="Glide Sail">≈</button>
+        <button id="touch-jump" class="touch-btn jump-btn" type="button" aria-label="Jump">▲</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Modules -->
+  <script src="js/input.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/wind.js"></script>
+  <script src="js/gears.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
