@@ -20,6 +20,7 @@
   const completeTime = document.getElementById("complete-time");
 
   const btnStart = document.getElementById("btn-start");
+  const btnTitleRestart = document.getElementById("btn-title-restart");
   const btnMenu = document.getElementById("btn-menu");
   const btnSound = document.getElementById("btn-sound");
   const btnRestart = document.getElementById("btn-restart");
@@ -580,6 +581,7 @@
   // Event listeners
   window.addEventListener("resize", resize);
   btnStart.addEventListener("click", startGame);
+  btnTitleRestart.addEventListener("click", restartStage);
   btnMenu.addEventListener("click", () => {
     state = "title";
     setOverlays();
