@@ -47,6 +47,7 @@
   let hearts = 3;
   const MAX_HEARTS = 3;
   let flashAlpha = 0;
+  let flashCount = 0;
   let shutterDiscs = [];
   let beaconAwakened = false;
   let lastTimestamp = 0;
@@ -118,6 +119,7 @@
     particles = [];
     shutterDiscs = [];
     flashAlpha = 0;
+    flashCount = 0;
     stageTime = 0;
     hearts = MAX_HEARTS;
     beaconAwakened = false;
@@ -566,16 +568,102 @@
       ctx.restore();
     }
 
-    // Rideable interactive gears
+    // Rideable interactive gears + momentum crank linkages
     if (level.rideGears) {
       for (let i = 0; i < level.rideGears.length; i++) {
-        Aeolian.Gears.drawRideableGear(ctx, level.rideGears[i], worldTime);
+        const g = level.rideGears[i];
+        // Draw momentum crank linkage driving the gear
+        const crankX = g.x - g.radius - 42;
+        const crankY = g.y + 38;
+        const crankR = 20;
+        const pinX = crankX + Math.cos(g.angle || 0) * crankR;
+        const pinY = crankY + Math.sin(g.angle || 0) * crankR;
+        const rodX = g.x + Math.cos((g.angle || 0) + Math.PI) * (g.radius * 0.45);
+        const rodY = g.y + Math.sin((g.angle || 0) + Math.PI) * (g.radius * 0.45);
+
+        ctx.save();
+        // Crank flywheel
+        ctx.fillStyle = "#3c464f";
+        ctx.strokeStyle = "#b98942";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(crankX, crankY, crankR + 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Connecting linkage rod
+        ctx.strokeStyle = "#d4a353";
+        ctx.lineWidth = 6;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(pinX, pinY);
+        ctx.lineTo(rodX, rodY);
+        ctx.stroke();
+        ctx.strokeStyle = "#4d3616";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Brass pivot pins
+        ctx.fillStyle = "#f2cf84";
+        ctx.beginPath();
+        ctx.arc(pinX, pinY, 4.5, 0, Math.PI * 2);
+        ctx.arc(rodX, rodY, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        Aeolian.Gears.drawRideableGear(ctx, g, worldTime);
       }
     }
 
     // Platforms
     for (let i = 0; i < level.platforms.length; i++) {
       drawPlatform(level.platforms[i]);
+    }
+
+    // Conveyor belts with moving arrows & 3-flash reversal counter
+    if (level.conveyors) {
+      for (let i = 0; i < level.conveyors.length; i++) {
+        const c = level.conveyors[i];
+        ctx.save();
+        ctx.fillStyle = "#262e36";
+        ctx.fillRect(c.x, c.y, c.w, c.h);
+        ctx.strokeStyle = "#d4a353";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(c.x, c.y, c.w, c.h);
+
+        // Animated directional chevron arrows
+        ctx.beginPath();
+        ctx.rect(c.x + 2, c.y + 1, c.w - 4, c.h - 2);
+        ctx.clip();
+        ctx.strokeStyle = c.dir > 0 ? "#5ec4b6" : "#f2cf84";
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        const spacing = 24;
+        const shift = ((worldTime * c.speed * 0.65 * c.dir) % spacing + spacing) % spacing;
+        for (let ax = c.x - spacing + shift; ax < c.x + c.w + spacing; ax += spacing) {
+          const midY = c.y + c.h * 0.5;
+          ctx.beginPath();
+          ctx.moveTo(ax - c.dir * 5, midY - 4);
+          ctx.lineTo(ax + c.dir * 3, midY);
+          ctx.lineTo(ax - c.dir * 5, midY + 4);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Compact counter showing progress toward the 3rd-flash reversal
+        ctx.save();
+        ctx.font = "700 10px 'Segoe UI', system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "rgba(20, 26, 32, 0.8)";
+        ctx.fillRect(c.x + c.w * 0.5 - 32, c.y - 20, 64, 15);
+        ctx.strokeStyle = "rgba(94, 214, 196, 0.55)";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(c.x + c.w * 0.5 - 32, c.y - 20, 64, 15);
+        ctx.fillStyle = "#e8fffc";
+        ctx.fillText(`REV ${flashCount}/3`, c.x + c.w * 0.5, c.y - 9);
+        ctx.restore();
+      }
     }
 
     // Hazards
@@ -685,11 +773,23 @@
         if (dist <= d.speed * dt + 8) {
           // Impact: white flash + freeze linked gear for 3 seconds
           flashAlpha = 0.72;
+          flashCount++;
           const gear = level.rideGears && level.rideGears[d.target.gearIndex];
           if (gear) {
             gear.freezeTimer = 3.0;
             gear.frozen = true;
             spawnParticles(gear.x, gear.y, 18, "#5ef09b", 170, 1.0);
+          }
+          // Every 3rd flash reverses the conveyors
+          if (flashCount >= 3) {
+            flashCount = 0;
+            if (level.conveyors) {
+              for (let j = 0; j < level.conveyors.length; j++) {
+                const c = level.conveyors[j];
+                c.dir *= -1;
+                spawnParticles(c.x + c.w * 0.5, c.y, 12, "#f2cf84", 120, 0.8);
+              }
+            }
           }
           spawnParticles(d.target.x, d.target.y, 14, "#ffffff", 150, 1.0);
           Aeolian.Audio.playCheckpoint();
@@ -710,6 +810,20 @@
         }
       });
       checkWorldInteractions();
+      // Conveyor belt push when standing on top of one
+      if (player.onGround && level.conveyors) {
+        const feetY = player.y + player.h;
+        for (let i = 0; i < level.conveyors.length; i++) {
+          const c = level.conveyors[i];
+          if (
+            player.x + player.w > c.x &&
+            player.x < c.x + c.w &&
+            Math.abs(feetY - c.y) <= 8
+          ) {
+            player.x += c.dir * c.speed * dt;
+          }
+        }
+      }
       updateParticles(dt);
       updateCamera(dt);
       Aeolian.Audio.updateWind(player.lastWindStrength * (player.sailing ? 1 : 0.55));

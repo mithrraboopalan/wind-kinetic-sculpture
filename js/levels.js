@@ -74,6 +74,9 @@ Aeolian.Levels = (function () {
       ],
       stroboscopes: [
         { x: 645, y: 455, range: 175, gearIndex: 0, cooldown: 0, cooldownDuration: 2.2 }
+      ],
+      conveyors: [
+        { x: 490, y: 550, w: 220, h: 16, speed: 120, dir: 1 }
       ]
     },
     {
@@ -144,6 +147,9 @@ Aeolian.Levels = (function () {
       ],
       stroboscopes: [
         { x: 1030, y: 455, range: 185, gearIndex: 0, cooldown: 0, cooldownDuration: 2.2 }
+      ],
+      conveyors: [
+        { x: 960, y: 490, w: 220, h: 16, speed: 135, dir: 1 }
       ]
     },
     {
@@ -218,6 +224,9 @@ Aeolian.Levels = (function () {
       ],
       stroboscopes: [
         { x: 760, y: 690, range: 190, gearIndex: 0, cooldown: 0, cooldownDuration: 2.2 }
+      ],
+      conveyors: [
+        { x: 700, y: 740, w: 190, h: 16, speed: 145, dir: -1 }
       ]
     }
   ];
@@ -246,7 +255,8 @@ Aeolian.Levels = (function () {
       beacon: { ...raw.beacon },
       bgGears: raw.bgGears.map((g) => ({ ...g })),
       rideGears: (raw.rideGears || []).map((g) => ({ ...g })),
-      stroboscopes: (raw.stroboscopes || []).map((s) => ({ ...s }))
+      stroboscopes: (raw.stroboscopes || []).map((s) => ({ ...s })),
+      conveyors: (raw.conveyors || []).map((c) => ({ ...c }))
     };
   }
 
