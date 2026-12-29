@@ -24,6 +24,7 @@ Aeolian.Player = (function () {
       facing: 1,
       onGround: false,
       sailing: false,
+      sailOpen: 0,
       coyoteTimer: 0,
       jumpBufferTimer: 0,
       squashX: 1,
@@ -72,11 +73,13 @@ Aeolian.Player = (function () {
       player.facing = input.move > 0 ? 1 : -1;
     }
 
-    // Sail/glide state: hold Shift/K or hold Jump while descending in air
+    // Sail/glide state: hold Jump/Space or Sail while falling in air
     const wantsSail =
       !player.onGround &&
       (input.sailHeld || (input.jumpHeld && player.vy > -10));
     player.sailing = wantsSail;
+    const targetOpen = wantsSail ? 1 : 0;
+    player.sailOpen += (targetOpen - player.sailOpen) * Math.min(1, dt * 12);
 
     // Sample local wind
     const wind = Aeolian.Wind.sampleForce(
@@ -95,7 +98,7 @@ Aeolian.Player = (function () {
     if (input.move !== 0) {
       player.vx += input.move * accel * dt;
     } else {
-      const friction = player.onGround ? 1850 : 620;
+      const friction = player.onGround ? 1850 : (player.sailing ? 320 : 620);
       if (Math.abs(player.vx) <= friction * dt) {
         player.vx = 0;
       } else {
@@ -103,11 +106,17 @@ Aeolian.Player = (function () {
       }
     }
 
-    // Apply wind horizontal force
-    player.vx += wind.fx * dt;
+    // Apply wind horizontal drift (stronger wind + open sail = more drift)
+    const driftMultiplier = player.sailing ? 1.35 + wind.strength * 0.55 : 1.0;
+    player.vx += wind.fx * driftMultiplier * dt;
 
-    // Clamp horizontal speed (allow slightly higher in strong tailwind)
-    const maxSpd = MAX_SPEED + Math.abs(wind.fx) * 0.25;
+    // Subtle ambient sail drift so gliding always feels alive in the dusk breeze
+    if (player.sailing && wind.strength < 0.05) {
+      player.vx += 42 * dt;
+    }
+
+    // Clamp horizontal speed (allow higher speed when catching a strong tailwind)
+    const maxSpd = MAX_SPEED + Math.abs(wind.fx) * (player.sailing ? 0.36 : 0.25);
     if (Math.abs(player.vx) > maxSpd) {
       player.vx = Math.sign(player.vx) * maxSpd;
     }
@@ -140,9 +149,12 @@ Aeolian.Player = (function () {
       player.vy *= 0.86;
     }
 
-    // Gravity + wind vertical force
-    player.vy += (GRAVITY + wind.fy) * dt;
-    const fallCap = player.sailing && wind.fy >= 0 ? SAIL_MAX_FALL : MAX_FALL;
+    // Gravity + wind vertical force (stronger wind + open sail gives extra lift)
+    const sailLift = player.sailing ? -(260 + wind.strength * 520) : 0;
+    player.vy += (GRAVITY + wind.fy + sailLift) * dt;
+    const fallCap = player.sailing && wind.fy >= 0
+      ? Math.max(45, SAIL_MAX_FALL - wind.strength * 95)
+      : MAX_FALL;
     if (player.vy > fallCap) player.vy = fallCap;
     if (player.vy < -680) player.vy = -680;
 
@@ -256,25 +268,41 @@ Aeolian.Player = (function () {
     ctx.translate(cx, bottomY);
     ctx.scale(player.squashX, player.squashY);
 
-    // Glide sail wing when sailing in air
-    if (player.sailing) {
+    // Glide sail wing when sailing in air (scales open smoothly and billows with wind)
+    if (player.sailOpen > 0.04) {
+      const open = player.sailOpen;
+      const tilt = Math.max(-0.26, Math.min(0.26, player.vx * 0.00055));
+      const billow = Math.sin(time * 9) * (1.8 + player.lastWindStrength * 3.2);
       ctx.save();
-      ctx.translate(0, -34);
-      ctx.fillStyle = "rgba(245, 236, 220, 0.9)";
+      ctx.translate(0, -40);
+      ctx.rotate(tilt);
+      ctx.scale(0.35 + open * 0.65, 0.25 + open * 0.75);
+      ctx.fillStyle = "rgba(245, 236, 220, 0.92)";
       ctx.strokeStyle = "#8a6024";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(-30, -4);
-      ctx.quadraticCurveTo(0, -24, 30, -4);
-      ctx.quadraticCurveTo(0, -8, -30, -4);
+      ctx.moveTo(-34, -2);
+      ctx.quadraticCurveTo(0, -28 - billow, 34, -2);
+      ctx.quadraticCurveTo(0, -7 - billow * 0.4, -34, -2);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      // Struts
+
+      // Teal wind accent stripe along the sail canopy
+      ctx.strokeStyle = "rgba(76, 201, 188, 0.85)";
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.moveTo(-12, -10);
-      ctx.lineTo(0, 8);
-      ctx.lineTo(12, -10);
+      ctx.moveTo(-24, -6);
+      ctx.quadraticCurveTo(0, -18 - billow * 0.7, 24, -6);
+      ctx.stroke();
+
+      // Struts
+      ctx.strokeStyle = "#8a6024";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-14, -9);
+      ctx.lineTo(0, 10);
+      ctx.lineTo(14, -9);
       ctx.stroke();
       ctx.restore();
     }
